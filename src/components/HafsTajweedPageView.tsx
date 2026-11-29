@@ -78,6 +78,7 @@ interface HafsTajweedPageViewProps {
 
   audioControls?: ReactNode;
   voiceControls?: ReactNode;
+  detectionControls?: ReactNode;
   settingsControls?: ReactNode;
   /** Raccourci Paramètres compact au milieu de la barre du bas. */
   toolbarSettings?: ReactNode;
@@ -143,6 +144,7 @@ export const HafsTajweedPageView = ({
 
   audioControls,
   voiceControls,
+  detectionControls,
   settingsControls,
   toolbarSettings,
   onSwitchToVerses,
@@ -971,6 +973,7 @@ export const HafsTajweedPageView = ({
                 >
                   <Search className="h-3.5 w-3.5" />
                 </button>
+                {detectionControls}
               </span>
               <button
                 type="button"

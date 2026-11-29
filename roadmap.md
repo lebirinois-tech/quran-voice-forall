@@ -23,3 +23,8 @@
 - [ ] Faire monter automatiquement la page récitée pour laisser place à la suivante.
 - [ ] Ajouter la reconnaissance vocale native et les autorisations micro Android ; signaler les appareils sans service vocal.
 - [ ] Tester les plages et transitions, vérifier le navigateur ; microphone physique Android non disponible ici.
+
+# Détection automatique de la récitation
+- [ ] Identifier un passage récité et sa page à partir du corpus embarqué, sans choisir un passage ambigu.
+- [ ] Ajouter l’option aux lecteurs Pages/Versets et au contrôle mémorisation sans changer son enregistrement.
+- [ ] Tester l’identification et vérifier les deux parcours à l’écran ; voix physique non disponible ici.

@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input';
 import { resolveHifzRanges } from '@/lib/hifzPlan';
 import { activeHifzGroup } from '@/lib/hifzPages';
 import { startNativeHifzSpeech } from '@/lib/hifzNativeSpeech';
+import { RecitationDetector } from '@/components/RecitationDetector';
 
 interface Word { surah: number; verse: number; page: number; text: string; html: string; endOfVerse: boolean }
 
@@ -262,6 +263,12 @@ const HifzControl = () => {
           <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="control" disabled={listening}>Contrôle · اختبار</TabsTrigger><TabsTrigger value="plan" disabled={listening}>Suivi & révision · متابعة</TabsTrigger></TabsList>
         </Tabs>
         {tab === 'plan' ? <HifzPlanDashboard /> : <>
+        <RecitationDetector disabled={listening || starting} onDetected={location => {
+          reset(); setScope('pages'); setMode('pages'); setSurah(location.surah);
+          setPageStart(location.page); setPageEnd(location.page);
+          const next = new URLSearchParams(params); next.delete('entry'); next.delete('pageStart'); next.delete('pageEnd');
+          next.set('surah', String(location.surah)); next.set('page', String(location.page)); setParams(next);
+        }} />
         {entryId && !trackedEntry && plan.ready && <p role="alert" className="text-sm text-destructive">Ce passage n’est pas disponible sur cet appareil ou ce compte.</p>}
         {trackedEntry && <p className="border-l-2 border-primary py-2 pl-3 font-semibold">{trackedEntry.label} <span className="text-sm font-normal text-muted-foreground">· {trackedEntry.ranges.length} sourate(s)</span></p>}
         {!entryId && <>
