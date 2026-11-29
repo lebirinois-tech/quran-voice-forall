@@ -63,7 +63,9 @@ const HifzControl = () => {
   const [transcript, setTranscript] = useState('');
   const [selected, setSelected] = useState<number | null>(null);
   const recRef = useRef<any>(null);
-  const nativeAndroid = Capacitor.getPlatform() === 'android';
+  // Standard speech recognition (with simultaneous recording) stays the default wherever it exists;
+  // the native Android bridge is only a fallback for devices without it (Android TV boxes).
+  const nativeAndroid = Capacitor.getPlatform() === 'android' && !SpeechRecognitionCtor;
   const speechAvailable = nativeAndroid || !!SpeechRecognitionCtor;
   const nativeStopRef = useRef<(() => Promise<void>) | null>(null);
   const sessionRef = useRef(0);
@@ -89,7 +91,7 @@ const HifzControl = () => {
         if (chunks.length) { setAudioExt(mime === 'audio/mp4' ? 'm4a' : 'webm'); setAudioUrl(URL.createObjectURL(new Blob(chunks, { type: mime }))); }
       };
       mediaRef.current = mr; mr.start();
-    } catch { toast.warning('L’enregistrement audio n’est pas disponible. Le contrôle vocal reste actif.'); }
+    } catch { /* recognition still works without the recording */ }
   };
   const stopAudioCapture = () => { if (mediaRef.current?.state === 'recording') mediaRef.current.stop(); mediaRef.current = null; };
   const keepAudio = () => {
@@ -189,10 +191,12 @@ const HifzControl = () => {
     };
     // Browsers end sessions after silence; restart while the user is still reciting.
     rec.onend = () => { if (wantRef.current) { try { rec.start(); } catch { /* ignore */ } } };
+    // Only a refused permission ends the session: transient errors (such as 'audio-capture' while the
+    // recorder opens the microphone on phones) are retried by onend, as in the version that worked.
     rec.onerror = (e: any) => {
-      if (e.error === 'not-allowed' || e.error === 'audio-capture') {
+      if (e.error === 'not-allowed') {
         wantRef.current = false; setListening(false); stopAudioCapture();
-        setSpeechError(e.error === 'not-allowed' ? 'Autorisez le microphone pour utiliser le contrôle vocal.' : 'Aucun microphone utilisable détecté. Vérifiez son branchement.');
+        setSpeechError('Autorisez le microphone pour utiliser le contrôle vocal.');
       }
     };
     recRef.current = rec;
