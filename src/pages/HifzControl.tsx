@@ -67,6 +67,10 @@ const HifzControl = () => {
   // Standard speech recognition (with simultaneous recording) stays the default wherever it exists;
   // the native Android bridge is only a fallback for devices without it (Android TV boxes).
   const nativeAndroid = Capacitor.getPlatform() === 'android' && !SpeechRecognitionCtor;
+  // Android grants the microphone to one consumer at a time: a parallel MediaRecorder silences
+  // SpeechRecognition (0 words revealed), so on Android the microphone stays dedicated to recognition.
+  const androidDevice = Capacitor.getPlatform() === 'android'
+    || (typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent));
   const speechAvailable = nativeAndroid || !!SpeechRecognitionCtor;
   const nativeStopRef = useRef<(() => Promise<void>) | null>(null);
   const sessionRef = useRef(0);
@@ -203,7 +207,7 @@ const HifzControl = () => {
     recRef.current = rec;
     wantRef.current = true;
     try { rec.start(); } catch { wantRef.current = false; setSpeechError('Le microphone n’a pas pu démarrer. Réessayez.'); return; }
-    void startAudioCapture();
+    if (!androidDevice) void startAudioCapture();
     setListening(true);
   };
 
@@ -309,7 +313,7 @@ const HifzControl = () => {
           <p className="rounded-md bg-destructive/10 p-3 text-sm">La reconnaissance vocale n'est pas disponible sur cet appareil. Utilisez Chrome sur Android ou ordinateur.</p>
         )}
         {speechError && <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm">{speechError}</p>}
-        {nativeAndroid && listening && <p role="status" className="text-xs text-muted-foreground">Le contrôle vocal Android utilise le microphone seul ; l’enregistrement simultané n’est pas disponible.</p>}
+        {androidDevice && listening && <p role="status" className="text-xs text-muted-foreground">Sur Android, le microphone est réservé au suivi des mots ; l’enregistrement audio n’est pas disponible pendant le contrôle.</p>}
 
         {finished && (
           <div className="rounded-lg border border-border bg-card p-4 text-center">
