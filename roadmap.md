@@ -5,5 +5,5 @@
 - [x] Marge de 1,5 seconde et vidage des données à la fin des enregistrements compatibles, avec tests.
 - [x] Préférence vocale hors ligne Android ; dépend toujours d’un moteur arabe local compatible.
 - [x] Suite de tests et contrôle de sécurité effectués ; historique du premier score et pages exactes conservés.
-- [ ] Sauvegarde et demande de publication web ; APK automatique après envoi du code.
+- [x] Corrections sauvegardées ; 116 tests réussis et validation sans erreur ; publication web demandée le 1 décembre 2026, APK automatique après envoi du code.
 - [ ] Essai du microphone intégré/USB sur Android réel et validation de l’APK généré : matériel physique non disponible ici.
