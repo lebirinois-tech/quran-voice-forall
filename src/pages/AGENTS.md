@@ -1,0 +1,1 @@
+- Hifz recording is a persisted toggle, opt-in on Android (parallel capture can silence recognition), so Keep/Delete stays reachable.
