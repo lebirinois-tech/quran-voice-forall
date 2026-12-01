@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo } from 'react';
 import { loadLocalReadingPosition } from '@/lib/readingPosition';
 import { OfflineRiwayatStatus } from "@/components/OfflineRiwayatStatus";
 import { useNavigate, Link } from 'react-router-dom';
+import { RecitationDetector } from '@/components/RecitationDetector';
+import { verseSearchUrl } from '@/lib/quranSearch';
 import { Header } from '@/components/Header';
 import { SurahCard } from '@/components/SurahCard';
 import { VoiceCommandButton } from '@/components/VoiceCommandButton';
@@ -423,6 +425,10 @@ const Index = () => {
 
         {/* Search Bar */}
         <section className="mb-6 max-w-md mx-auto animate-fade-in" style={{ animationDelay: '0.1s' }}>
+          <div className="mb-3"><RecitationDetector onBeforeListen={() => voiceCommands.disableContinuousMode?.()} onDetected={location => {
+            if (!appSettings.textDisplayStyle.startsWith('pages-')) appSettings.onTextDisplayStyleChange('pages-hafs');
+            navigate(verseSearchUrl(location));
+          }} /></div>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <Input

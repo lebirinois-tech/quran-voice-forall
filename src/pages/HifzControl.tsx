@@ -22,6 +22,8 @@ import { HifzMushafPage } from '@/components/HifzMushafPage';
 import { activeHifzGroup } from '@/lib/hifzPages';
 import { startNativeHifzSpeech } from '@/lib/hifzNativeSpeech';
 import { RecitationDetector } from '@/components/RecitationDetector';
+import { useAppLang } from '@/lib/i18n';
+import { Switch } from '@/components/ui/switch';
 
 interface Word extends HifzPageWord { html: string }
 
@@ -91,6 +93,14 @@ const HifzControl = () => {
   const mountedRef = useRef(true);
   const appliedDetectionRef = useRef('');
   const [audioExt, setAudioExt] = useState('webm');
+  const lang = useAppLang();
+  const L = (fr: string, ar: string, en: string) => lang === 'ar' ? ar : lang === 'en' ? en : fr;
+  // Recording stays user-selectable everywhere; on Android it is opt-in because a parallel recorder can silence recognition.
+  const [recordAudio, setRecordAudio] = useState(() => {
+    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('hifz-record-audio') : null;
+    return saved === null ? !androidDevice : saved === '1';
+  });
+  const toggleRecordAudio = (v: boolean) => { setRecordAudio(v); try { localStorage.setItem('hifz-record-audio', v ? '1' : '0'); } catch { /* ignore */ } };
   const clearAudio = useCallback(() => {
     if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
     audioUrlRef.current = null; setAudioUrl(null);
@@ -132,7 +142,7 @@ const HifzControl = () => {
   const keepAudio = () => {
     if (!audioUrl) return;
     const a = document.createElement('a'); a.href = audioUrl; a.download = `controle-hifz-sourate-${surah}-${from}-${to}.${audioExt}`; a.click();
-    toast.success('Enregistrement conservé sur l’appareil');
+    toast.success(L('Enregistrement conservé sur l’appareil','تم حفظ التسجيل على الجهاز','Recording saved on the device'));
   };
 
   useEffect(() => { loadHifzCorpus().then(setCorpus).catch(() => setLoadError('Le texte ne peut pas être chargé. Reconnectez-vous puis réessayez.')); }, []);
@@ -249,7 +259,7 @@ const HifzControl = () => {
     recRef.current = rec;
     wantRef.current = true;
     try { rec.start(); } catch { wantRef.current = false; setSpeechError('Le microphone n’a pas pu démarrer. Réessayez.'); return; }
-    if (!androidDevice) void startAudioCapture();
+    if (recordAudio) void startAudioCapture();
     setListening(true);
   };
 
@@ -307,12 +317,12 @@ const HifzControl = () => {
     <div className="min-h-screen bg-background pb-32">
       <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-background/95 px-3 py-2">
         <Button asChild variant="ghost" size="icon"><Link to="/index" aria-label="Retour"><ArrowLeft /></Link></Button>
-        <h1 className="text-base font-semibold">Mémorisation · الحفظ والمراجعة</h1>
+        <h1 className="text-base font-semibold">{L('Mémorisation','الحفظ والمراجعة','Memorization')}</h1>
       </header>
 
       <section className="mx-auto max-w-3xl space-y-3 p-3">
         <Tabs value={tab} onValueChange={value => { if (listening) return; const next = new URLSearchParams(params); if (value === 'plan') next.set('tab', 'plan'); else next.delete('tab'); setParams(next); }}>
-          <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="control" disabled={listening}>Contrôle · اختبار</TabsTrigger><TabsTrigger value="plan" disabled={listening}>Suivi & révision · متابعة</TabsTrigger></TabsList>
+          <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="control" disabled={listening}>{L('Contrôle','اختبار','Check')}</TabsTrigger><TabsTrigger value="plan" disabled={listening}>{L('Suivi & révision','المتابعة والمراجعة','Tracking & review')}</TabsTrigger></TabsList>
         </Tabs>
         {tab === 'plan' ? <HifzPlanDashboard /> : <>
         <div className={listening ? 'hidden' : 'space-y-3'}>
@@ -327,7 +337,7 @@ const HifzControl = () => {
         {trackedEntry && <p className="border-l-2 border-primary py-2 pl-3 font-semibold">{trackedEntry.label} <span className="text-sm font-normal text-muted-foreground">· {trackedEntry.ranges.length} sourate(s)</span></p>}
         {!entryId && <>
         <Tabs value={scope} onValueChange={value => { setScope(value as 'surah' | 'pages'); reset(); }}>
-          <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="surah" disabled={listening || starting}>Sourate</TabsTrigger><TabsTrigger value="pages" disabled={listening || starting}>Plage de pages</TabsTrigger></TabsList>
+          <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="surah" disabled={listening || starting}>{L('Sourate','السورة','Surah')}</TabsTrigger><TabsTrigger value="pages" disabled={listening || starting}>{L('Plage de pages','مجال الصفحات','Page range')}</TabsTrigger></TabsList>
         </Tabs>
         {scope === 'pages' ? <div className="grid grid-cols-2 gap-2">
           <label className="flex flex-col text-xs">De la page<Input aria-label="De la page" type="number" min={1} max={604} value={pageStart} disabled={listening || starting} onChange={e => { const n = Number(e.target.value); setPageStart(n); if (pageEnd < n) setPageEnd(n); reset(); }} /></label>
@@ -370,19 +380,29 @@ const HifzControl = () => {
         {finished && (
           <div className="rounded-lg border border-border bg-card p-4 text-center">
             <p className="text-4xl font-bold text-primary">{score}%</p>
-            <p className="text-sm text-muted-foreground">de justesse · {status.filter((s) => s === 'ok' || s === 'approx').length} mots justes, {status.filter((s) => s === 'wrong').length} erronés, {status.filter((s) => s === 'missed').length} oubliés</p>
+            <p className="text-sm text-muted-foreground">{L('de justesse','نسبة الصواب','accuracy')} · {status.filter((s) => s === 'ok' || s === 'approx').length} {L('justes','صحيحة','correct')}, {status.filter((s) => s === 'wrong').length} {L('erronés','خاطئة','wrong')}, {status.filter((s) => s === 'missed').length} {L('oubliés','منسية','missed')}</p>
             <p className="mt-2 text-xs text-muted-foreground">Estimation de reconnaissance vocale, à confirmer : elle ne mesure pas la qualité du Tajweed.</p>
-            <Button className="mt-3" onClick={saveResult} disabled={reviewSaved || !plan.ready}>{reviewSaved ? 'Révision enregistrée' : 'Enregistrer la révision'}</Button>
+            <Button className="mt-3" onClick={saveResult} disabled={reviewSaved || !plan.ready}>{reviewSaved ? L('Révision enregistrée','تم حفظ المراجعة','Review saved') : L('Enregistrer la révision','حفظ المراجعة','Save review')}</Button>
+          </div>
+        )}
+
+        {!listening && !starting && (
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-3">
+            <div>
+              <p className="text-sm font-semibold">{L('Enregistrer ma récitation pour la réécouter','تسجيل تلاوتي للاستماع إليها','Record my recitation to listen back')}</p>
+              {androidDevice && <p className="text-xs text-muted-foreground">{L('Sur Android, l’enregistrement peut gêner le suivi des mots.','على أندرويد قد يعيق التسجيل تتبع الكلمات.','On Android, recording may interfere with word tracking.')}</p>}
+            </div>
+            <Switch checked={recordAudio} onCheckedChange={toggleRecordAudio} aria-label={L('Enregistrer ma récitation','تسجيل تلاوتي','Record my recitation')} />
           </div>
         )}
 
         {finished && audioUrl && (
           <div className="rounded-lg border border-border bg-card p-3 space-y-2">
-            <p className="text-sm font-semibold">Réécouter votre récitation · استمع لتلاوتك</p>
+            <p className="text-sm font-semibold">{L('Réécouter votre récitation','استمع لتلاوتك','Listen to your recitation')}</p>
             <audio controls src={audioUrl} className="w-full" />
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={keepAudio} className="gap-2"><Download className="h-4 w-4" /> Conserver · حفظ</Button>
-              <Button size="sm" variant="outline" onClick={() => { clearAudio(); toast.success('Enregistrement effacé'); }} className="gap-2"><Trash2 className="h-4 w-4" /> Effacer · حذف</Button>
+              <Button size="sm" onClick={keepAudio} className="gap-2"><Download className="h-4 w-4" /> {L('Conserver','حفظ','Keep')}</Button>
+              <Button size="sm" variant="outline" onClick={() => { clearAudio(); toast.success(L('Enregistrement effacé','تم حذف التسجيل','Recording deleted')); }} className="gap-2"><Trash2 className="h-4 w-4" /> {L('Effacer','حذف','Delete')}</Button>
             </div>
           </div>
         )}
