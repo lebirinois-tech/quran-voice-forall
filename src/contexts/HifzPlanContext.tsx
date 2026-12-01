@@ -13,6 +13,7 @@ const entrySchema = z.object({
   schedule: z.object({ interval: z.number().nonnegative(), repetition: z.number().nonnegative(), efactor: z.number().positive() }),
   history: z.array(z.object({ date: z.string(), grade: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]), score: z.number().min(0).max(100).optional() })),
   updatedAt: z.string().datetime(), deleted: z.boolean().optional(),
+  pageStart: z.number().int().min(1).max(604).optional(), pageEnd: z.number().int().min(1).max(604).optional(),
 });
 const parseEntries = (values: unknown): HifzEntry[] => Array.isArray(values) ? values.flatMap(value => {
   const parsed = entrySchema.safeParse(value);

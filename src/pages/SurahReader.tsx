@@ -2,7 +2,7 @@ import { useT } from '@/lib/i18n';
 import { selectVerse, isVerseSelected, type VerseSelection } from '@/lib/verseSelection';
 import { VerseSelectionActions } from '@/components/VerseSelectionActions';
 import { RecitationDetector } from '@/components/RecitationDetector';
-import { verseSearchUrl } from '@/lib/quranSearch';
+import { verseSearchUrl, type SearchVerse } from '@/lib/quranSearch';
 import type { QuranLocation } from '@/lib/recitationSession';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -79,6 +79,13 @@ const SurahReader = () => {
   const [pageInput, setPageInput] = useState('');
   const [juzInput, setJuzInput] = useState('');
   const appSettings = useAppSettings();
+  const openDetectedPage = (location: SearchVerse) => {
+    if (!appSettings.textDisplayStyle.startsWith('pages-')) {
+      appSettings.onTextDisplayStyleChange(appSettings.textDisplayStyle === 'warsh-tajweed' ? 'pages-warsh'
+        : appSettings.textDisplayStyle === 'qalun-tajweed' ? 'pages-qalun' : 'pages-hafs');
+    }
+    navigate(verseSearchUrl(location));
+  };
   const { isAuthenticated } = useAuth();
   const { saveProgress, getSurahProgress } = useReadingProgress();
   const [lastSavedVerse, setLastSavedVerse] = useState<number | null>(null);
@@ -648,7 +655,7 @@ const SurahReader = () => {
           <Button type="button" variant="outline" className="mb-3 w-full gap-2" onClick={() => navigate('/search')}>
             <Search className="h-4 w-4" /> {t('quranSearchTitle')}
           </Button>
-          <div className="mb-3"><RecitationDetector onBeforeListen={() => { voiceCommands.disableContinuousMode(); quranAudio.pause(); }} onDetected={location => navigate(verseSearchUrl(location))} /></div>
+          <div className="mb-3"><RecitationDetector onBeforeListen={() => { voiceCommands.disableContinuousMode(); quranAudio.pause(); }} onDetected={openDetectedPage} /></div>
           <Button type="button" variant="outline" className="mb-3 w-full gap-2" onClick={() => navigate('/hifz')}>Contrôle de mémorisation · مراجعة الحفظ</Button>
           <div className="grid grid-cols-2 gap-3">
             {/* Page Navigation */}
@@ -831,7 +838,7 @@ const SurahReader = () => {
 
               audioControls={audioPlayerControls}
               voiceControls={voiceCommandControls}
-              detectionControls={<RecitationDetector compact onBeforeListen={() => { voiceCommands.disableContinuousMode(); quranAudio.pause(); }} onDetected={location => navigate(verseSearchUrl(location))} />}
+              detectionControls={<RecitationDetector compact onBeforeListen={() => { voiceCommands.disableContinuousMode(); quranAudio.pause(); }} onDetected={openDetectedPage} />}
               settingsControls={mushafSettingsControls}
               toolbarSettings={toolbarSettingsShortcut}
               onSwitchToVerses={switchToVerses}

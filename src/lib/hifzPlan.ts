@@ -9,6 +9,7 @@ export interface HifzEntry {
   id: string; label: string; ranges: HifzRange[]; status: 'learning' | 'memorized';
   unit: HifzUnit; due: string; schedule: SuperMemoItem; history: HifzReview[];
   updatedAt: string; deleted?: boolean;
+  pageStart?: number; pageEnd?: number;
 }
 let corpusPromise: Promise<HifzCorpus> | null = null;
 export const loadHifzCorpus = () => (corpusPromise ??= fetch('/data/quran-hafs-fr.json').then(r => {

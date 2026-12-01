@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { RecitationDetector } from '@/components/RecitationDetector';
+import { loadMedinaPages, type PackedPages } from '@/hooks/useHafsMedinaWordLines';
+import { hifzRangesForPages } from '@/lib/hifzPageWords';
 import { Bell, BookOpen, Check, Plus, Mic, Trash2, CalendarCheck, Loader2 } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { toast } from 'sonner';
@@ -22,7 +25,9 @@ const grades: { grade: SuperMemoGrade; label: string }[] = [
 
 export function HifzPlanDashboard() {
   const plan = useHifzPlan();
+  const navigate = useNavigate();
   const [corpus, setCorpus] = useState<HifzCorpus | null>(null);
+  const [medinaPages, setMedinaPages] = useState<PackedPages | null>(null);
   const [corpusError, setCorpusError] = useState('');
   const [adding, setAdding] = useState(false);
   const [unit, setUnit] = useState<HifzUnit>('surah');
@@ -36,14 +41,18 @@ export function HifzPlanDashboard() {
   const [busy, setBusy] = useState(false);
   const load = () => { setCorpusError(''); loadHifzCorpus().then(setCorpus).catch(() => setCorpusError('Texte indisponible. Reconnectez-vous une fois pour charger les passages.')); };
   useEffect(load, []);
+  useEffect(() => { loadMedinaPages().then(setMedinaPages).catch(() => setCorpusError('Pages indisponibles sur cet appareil. Reconnectez-vous une fois puis réessayez.')); }, []);
   const limits = { surah: 114, pages: 604, juz: 30, quarter: 240 };
-  const ranges = corpus ? resolveHifzRanges(corpus, unit, start, unit === 'surah' ? start : end) : [];
+  const ranges = unit === 'pages' ? medinaPages ? hifzRangesForPages(medinaPages, start, end) : []
+    : corpus ? resolveHifzRanges(corpus, unit, start, unit === 'surah' ? start : end) : [];
   const label = unit === 'surah' ? (surahs.find(s => s.number === start)?.name ?? '')
     : `${units[unit]} ${start}${start !== end ? `–${end}` : ''}`;
   const add = () => {
     if (!ranges.length) return;
     if (plan.entries.some(e => JSON.stringify(e.ranges) === JSON.stringify(ranges))) { toast.error('Ce passage figure déjà dans votre programme.'); return; }
-    if (plan.save(createHifzEntry(label, ranges, unit, status))) { setAdding(false); setFilter('due'); toast.success('Passage ajouté au programme'); }
+    const entry = createHifzEntry(label, ranges, unit, status);
+    if (unit === 'pages') { entry.pageStart = start; entry.pageEnd = end; }
+    if (plan.save(entry)) { setAdding(false); setFilter('due'); toast.success('Passage ajouté au programme'); }
   };
   const saveReminder = async (enabled: boolean, time = reminder.time) => {
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return;
@@ -64,6 +73,10 @@ export function HifzPlanDashboard() {
   const completedToday = plan.entries.filter(e => e.history.some(h => localDay(new Date(h.date)) === today)).length;
   const memorized = plan.entries.filter(e => e.status === 'memorized').length;
   return <div className="space-y-6">
+    <RecitationDetector onDetected={location => {
+      // Start at the detected verse, not the beginning of a larger saved review.
+      navigate(`/hifz?surah=${location.surah}&verse=${location.verse}&page=${location.page}&detected=1`);
+    }} />
     <section className="grid grid-cols-3 divide-x divide-border border-y border-border py-4 text-center">
       <div><p className="text-2xl font-bold text-primary">{memorized}</p><p className="text-xs text-muted-foreground">Mémorisés · محفوظ</p></div>
       <div><p className="text-2xl font-bold text-foreground">{plan.due.length}</p><p className="text-xs text-muted-foreground">À réviser · مراجعة</p></div>

@@ -10,6 +10,7 @@ import { surahs } from '@/data/surahs';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Search, Loader2 } from 'lucide-react';
+import { RecitationDetector } from '@/components/RecitationDetector';
 import { buildVocabulary, matchesVerse, normalizeArabic, searchTokens, suggestWords, verseSearchUrl, type IndexedVerse, type SearchVerse } from '@/lib/quranSearch';
 
 interface VerseEntry {
@@ -113,6 +114,11 @@ const QuranSearch = () => {
         <h2 className="text-xl md:text-2xl font-bold text-foreground mb-4 text-center">
           {t('quranSearchTitle')}
         </h2>
+
+        <div className="mb-4"><RecitationDetector onDetected={location => {
+          if (!appSettings.textDisplayStyle.startsWith('pages-')) appSettings.onTextDisplayStyleChange('pages-hafs');
+          goToVerse(location);
+        }} /></div>
 
         <div className="relative mb-4">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />

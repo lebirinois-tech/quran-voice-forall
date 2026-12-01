@@ -66,7 +66,7 @@ export function RecitationDetector({ onDetected, onBeforeListen, disabled, compa
       rec.onerror = (event: any) => {
         if (event.error === 'no-speech' || event.error === 'aborted') return;
         fail(event.error === 'not-allowed' ? 'Autorisez le microphone pour détecter la récitation.'
-          : 'L’écoute s’est arrêtée. Vérifiez le microphone et la connexion, puis réessayez.');
+          : 'L’écoute s’est arrêtée. Vérifiez le microphone et la disponibilité du moteur vocal arabe, puis réessayez.');
       };
       rec.onend = () => { if (session.current === id) { try { rec.start(); } catch { fail('L’écoute s’est arrêtée. Réessayez.'); } } };
       cleanup.current = () => { rec.onend = null; rec.onresult = null; rec.onerror = null; rec.abort(); };
@@ -82,7 +82,8 @@ export function RecitationDetector({ onDetected, onBeforeListen, disabled, compa
         <DialogHeader><DialogTitle>Détection de la récitation · التعرف على التلاوة</DialogTitle><DialogDescription>{listening ? 'Écoute en cours…' : 'Récitation'}</DialogDescription></DialogHeader>
         {text && <p dir="rtl" lang="ar" className="break-words font-amiri text-xl">{text}</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {matches.length > 1 && <div className="space-y-2"><p className="text-sm text-muted-foreground">Passage présent à plusieurs endroits</p>{matches.slice(0, 8).map(location => <Button key={`${location.surah}:${location.verse}`} variant="outline" className="h-auto w-full justify-start whitespace-normal text-left" onClick={() => choose(location)}>{surahs.find(s => s.number === location.surah)?.name} · verset {location.verse} · page {location.page}</Button>)}</div>}
+        {matches.length > 1 && <div className="space-y-2"><p className="text-sm text-muted-foreground">Passage présent à plusieurs endroits</p>{matches.map(location => <Button key={`${location.surah}:${location.verse}`} variant="outline" className="h-auto w-full justify-start whitespace-normal text-left" onClick={() => choose(location)}>{surahs.find(s => s.number === location.surah)?.name} · verset {location.verse} · page {location.page}</Button>)}</div>}
+        {error && <p className="text-xs text-muted-foreground">Hors ligne : un moteur vocal arabe installé sur l’appareil est nécessaire. Certains appareils exigent une connexion pour la reconnaissance vocale.</p>}
         <Button onClick={listening ? stop : start} className="gap-2">{listening ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}{listening ? 'Arrêter' : 'Écouter'}</Button>
       </DialogContent>
     </Dialog>

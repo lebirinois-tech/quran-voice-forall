@@ -21,6 +21,10 @@ describe('Programme de mémorisation', () => {
     expect(revised.status).toBe('learning');
     expect(revised.schedule.repetition).toBe(0);
   });
+  it('preserves the exact chosen pages when a review is saved', () => {
+    const revised = reviewHifzEntry({ ...entry(), unit: 'pages', pageStart: 42, pageEnd: 42 }, 5, 100, now);
+    expect([revised.pageStart, revised.pageEnd]).toEqual([42, 42]);
+  });
   it('garde les suppressions les plus récentes lors de la synchronisation', () => {
     const original = entry();
     const removed = { ...original, deleted: true, updatedAt: new Date(2026, 10, 26).toISOString() };

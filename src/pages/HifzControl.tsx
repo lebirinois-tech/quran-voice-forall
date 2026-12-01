@@ -10,17 +10,20 @@ import { alignRecitation, recitationScore, type WordStatus } from '@/lib/hifzMat
 import { cn } from '@/lib/utils';
 import { HifzPlanDashboard } from '@/components/HifzPlanDashboard';
 import { useHifzPlan } from '@/contexts/HifzPlanContext';
-import { createHifzEntry, loadHifzCorpus, scoreToGrade, type HifzCorpus } from '@/lib/hifzPlan';
+import { createHifzEntry, reviewHifzEntry, loadHifzCorpus, scoreToGrade, type HifzCorpus } from '@/lib/hifzPlan';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import { Capacitor } from '@capacitor/core';
 import { Input } from '@/components/ui/input';
-import { resolveHifzRanges } from '@/lib/hifzPlan';
+import { loadMedinaPages, type PackedPages } from '@/hooks/useHafsMedinaWordLines';
+import { hifzPageWords, hifzRangesForPages, type HifzPageWord } from '@/lib/hifzPageWords';
+import { finishHifzRecording } from '@/lib/hifzRecording';
+import { HifzMushafPage } from '@/components/HifzMushafPage';
 import { activeHifzGroup } from '@/lib/hifzPages';
 import { startNativeHifzSpeech } from '@/lib/hifzNativeSpeech';
 import { RecitationDetector } from '@/components/RecitationDetector';
 
-interface Word { surah: number; verse: number; page: number; text: string; html: string; endOfVerse: boolean }
+interface Word extends HifzPageWord { html: string }
 
 const STATUS_CLASS: Record<WordStatus, string> = {
   pending: '',
@@ -41,6 +44,7 @@ const HifzControl = () => {
   const entryId = params.get('entry');
   const trackedEntry = plan.entries.find(e => e.id === entryId);
   const [corpus, setCorpus] = useState<HifzCorpus | null>(null);
+  const [medinaPages, setMedinaPages] = useState<PackedPages | null>(null);
   const [loadError, setLoadError] = useState('');
   const [reviewSaved, setReviewSaved] = useState(false);
   const initialSurah = (() => {
@@ -50,14 +54,15 @@ const HifzControl = () => {
   const [surah, setSurah] = useState(initialSurah);
   const initialPage = Number(params.get('page') ?? params.get('pageStart'));
   const validPage = Number.isInteger(initialPage) && initialPage >= 1 && initialPage <= 604;
-  const [scope, setScope] = useState<'surah' | 'pages'>(validPage ? 'pages' : 'surah');
+  const detected = params.get('detected') === '1';
+  const [scope, setScope] = useState<'surah' | 'pages'>(validPage && !detected ? 'pages' : 'surah');
   const [pageStart, setPageStart] = useState(validPage ? initialPage : 1);
   const [pageEnd, setPageEnd] = useState(() => {
     const end = Number(params.get('pageEnd'));
     return validPage && Number.isInteger(end) && end >= initialPage && end <= 604 ? end : validPage ? initialPage : 1;
   });
-  const [from, setFrom] = useState(1);
-  const [to, setTo] = useState(() => Math.min(7, surahs.find((s) => s.number === initialSurah)?.versesCount ?? 7));
+  const [from, setFrom] = useState(() => detected ? Math.max(1, Number(params.get('verse')) || 1) : 1);
+  const [to, setTo] = useState(() => detected ? (surahs.find(s => s.number === initialSurah)?.versesCount ?? 1) : Math.min(7, surahs.find((s) => s.number === initialSurah)?.versesCount ?? 7));
   const [mode, setMode] = useState<'verses' | 'pages'>('pages');
   const [listening, setListening] = useState(false);
   const [finished, setFinished] = useState(false);
@@ -79,9 +84,17 @@ const HifzControl = () => {
   const finalRef = useRef('');
   const wantRef = useRef(false);
   const mediaRef = useRef<MediaRecorder | null>(null);
+  const closeRecordingRef = useRef<(() => void) | null>(null);
+  const [recordingTail, setRecordingTail] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+  const mountedRef = useRef(true);
+  const appliedDetectionRef = useRef('');
   const [audioExt, setAudioExt] = useState('webm');
-  const clearAudio = useCallback(() => { setAudioUrl(u => { if (u) URL.revokeObjectURL(u); return null; }); }, []);
+  const clearAudio = useCallback(() => {
+    if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
+    audioUrlRef.current = null; setAudioUrl(null);
+  }, []);
   const startAudioCapture = async () => {
     try {
       if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) return;
@@ -93,12 +106,29 @@ const HifzControl = () => {
       mr.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
       mr.onstop = () => {
         stream.getTracks().forEach(t => t.stop());
-        if (chunks.length) { setAudioExt(mime === 'audio/mp4' ? 'm4a' : 'webm'); setAudioUrl(URL.createObjectURL(new Blob(chunks, { type: mime }))); }
+        if (chunks.length && mountedRef.current) {
+          const url = URL.createObjectURL(new Blob(chunks, { type: mime }));
+          if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
+          audioUrlRef.current = url; setAudioExt(mime === 'audio/mp4' ? 'm4a' : 'webm'); setAudioUrl(url);
+        }
       };
       mediaRef.current = mr; mr.start();
     } catch { /* recognition still works without the recording */ }
   };
-  const stopAudioCapture = () => { if (mediaRef.current?.state === 'recording') mediaRef.current.stop(); mediaRef.current = null; };
+  const stopAudioCapture = useCallback((tail = false) => {
+    const recorder = mediaRef.current;
+    if (!recorder || recorder.state !== 'recording') return;
+    if (tail) {
+      setRecordingTail(true);
+      closeRecordingRef.current = finishHifzRecording(recorder, () => {
+        mediaRef.current = null; closeRecordingRef.current = null; setRecordingTail(false);
+      });
+    } else {
+      closeRecordingRef.current?.(); closeRecordingRef.current = null;
+      if (recorder.state === 'recording') { try { recorder.requestData(); } catch { /* stop flushes */ } recorder.stop(); }
+      mediaRef.current = null;
+    }
+  }, []);
   const keepAudio = () => {
     if (!audioUrl) return;
     const a = document.createElement('a'); a.href = audioUrl; a.download = `controle-hifz-sourate-${surah}-${from}-${to}.${audioExt}`; a.click();
@@ -106,22 +136,32 @@ const HifzControl = () => {
   };
 
   useEffect(() => { loadHifzCorpus().then(setCorpus).catch(() => setLoadError('Le texte ne peut pas être chargé. Reconnectez-vous puis réessayez.')); }, []);
+  useEffect(() => { loadMedinaPages().then(setMedinaPages).catch(() => setLoadError('Les pages ne peuvent pas être chargées. Reconnectez-vous une fois puis réessayez.')); }, []);
+  useEffect(() => {
+    if (!detected || !corpus) return;
+    const detectedSurah = Number(params.get('surah'));
+    const detectedVerse = Number(params.get('verse'));
+    const detectedPage = Number(params.get('page'));
+    const key = `${detectedSurah}:${detectedVerse}:${detectedPage}`;
+    if (appliedDetectionRef.current === key) return;
+    const passage = corpus[String(detectedSurah)]?.arabic.filter(v => v.page === detectedPage && v.numberInSurah >= detectedVerse);
+    if (!passage?.length) return;
+    appliedDetectionRef.current = key;
+    setSurah(detectedSurah); setFrom(detectedVerse); setTo(passage[passage.length - 1].numberInSurah);
+    setScope('surah'); setMode('pages');
+  }, [corpus, detected, params]);
 
   const versesCount = surahs.find((s) => s.number === surah)?.versesCount ?? 1;
   const ranges = useMemo(() => trackedEntry?.ranges ?? (entryId ? [] : scope === 'pages'
-    ? corpus ? resolveHifzRanges(corpus, 'pages', pageStart, pageEnd) : []
-    : [{ surah, from, to }]), [trackedEntry, entryId, scope, corpus, pageStart, pageEnd, surah, from, to]);
+    ? medinaPages ? hifzRangesForPages(medinaPages, pageStart, pageEnd) : []
+    : [{ surah, from, to }]), [trackedEntry, entryId, scope, medinaPages, pageStart, pageEnd, surah, from, to]);
   const words = useMemo<Word[]>(() => {
-    return ranges.flatMap(range => (corpus?.[String(range.surah)]?.arabic ?? [])
-      .filter((v) => v.numberInSurah >= range.from && v.numberInSurah <= range.to)
-      .flatMap((v) => {
-        const parts = hafsDisplayText(v.text).split(/\s+/).filter(Boolean);
-        return parts.map((p, i) => ({
-          surah: range.surah, verse: v.numberInSurah, page: v.page, text: p,
-          html: sanitizeTajweedHtml(applyAutoTajweed(p)), endOfVerse: i === parts.length - 1,
-        }));
-      }));
-  }, [corpus, ranges]);
+    if (!medinaPages) return [];
+    const pageRange: [number, number] | undefined = trackedEntry?.pageStart && trackedEntry.pageEnd
+      ? [trackedEntry.pageStart, trackedEntry.pageEnd] : scope === 'pages' && !entryId ? [pageStart, pageEnd] : undefined;
+    return hifzPageWords(medinaPages, ranges, pageRange)
+      .map(word => ({ ...word, text: hafsDisplayText(word.text), html: sanitizeTajweedHtml(applyAutoTajweed(hafsDisplayText(word.text))) }));
+  }, [medinaPages, ranges, scope, entryId, pageStart, pageEnd, trackedEntry]);
 
   const status = useMemo(
     () => alignRecitation(words.map((w) => w.text), transcript, finished),
@@ -136,8 +176,9 @@ const HifzControl = () => {
     const saved = matching ? plan.review(matching.id, scoreToGrade(score), score) : (() => {
       const label = scope === 'pages' ? `Pages ${pageStart}–${pageEnd}` : `${surahs.find(s => s.number === surah)?.name} · versets ${from}–${to}`;
       const entry = createHifzEntry(label, ranges, scope, 'learning');
-      // A new tested passage is added before recording its first review.
-      return plan.save(entry) && plan.review(entry.id, scoreToGrade(score), score);
+      if (scope === 'pages') { entry.pageStart = pageStart; entry.pageEnd = pageEnd; }
+      // Save the new passage and its first review atomically.
+      return plan.save(reviewHifzEntry(entry, scoreToGrade(score), score));
     })();
     if (saved) { setReviewSaved(true); toast.success('Résultat enregistré dans votre programme'); }
   };
@@ -148,13 +189,14 @@ const HifzControl = () => {
     void nativeStopRef.current?.().catch(() => undefined);
     nativeStopRef.current = null;
     recRef.current?.stop();
-    stopAudioCapture();
+    stopAudioCapture(true);
     setListening(false);
-    setFinished(true);
-  }, []);
+    if (transcript.trim()) setFinished(true);
+    else { setFinished(false); setSpeechError('Aucun mot reconnu : le résultat n’est pas évalué. Vérifiez l’autorisation du microphone et le moteur vocal arabe.'); }
+  }, [stopAudioCapture, transcript]);
 
   const start = async () => {
-    if (!speechAvailable || starting || !words.length) return;
+    if (!speechAvailable || starting || recordingTail || !words.length) return;
     reset();
     if (nativeAndroid) {
       const session = ++sessionRef.current;
@@ -211,10 +253,16 @@ const HifzControl = () => {
     setListening(true);
   };
 
-  useEffect(() => () => {
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+    mountedRef.current = false;
     sessionRef.current += 1; wantRef.current = false; recRef.current?.abort?.(); stopAudioCapture();
+    if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
+    audioUrlRef.current = null;
     void nativeStopRef.current?.().catch(() => undefined);
-  }, []);
+    };
+  }, [stopAudioCapture]);
   useEffect(() => {
     if (listening && status.length && status[status.length - 1] !== 'pending') stop();
   }, [status, listening, stop]);
@@ -224,14 +272,14 @@ const HifzControl = () => {
 
   const renderWord = (w: Word, i: number) => (
     <span key={i} className="inline">
-      <button
+      <Button variant="ghost"
         type="button"
         onClick={() => finished && setSelected(i)}
-        className={cn('mx-0.5 rounded px-0.5 transition-opacity duration-300', revealed(i) ? 'opacity-100' : 'opacity-0', finished && STATUS_CLASS[status[i]])}
+        className={cn('hifz-word transition-opacity duration-300', revealed(i) ? 'opacity-100' : 'opacity-0', finished && STATUS_CLASS[status[i]])}
         aria-label={revealed(i) ? w.text : 'mot masqué'}
         dangerouslySetInnerHTML={{ __html: w.html }}
       />
-      {w.endOfVerse && <span className="mx-1 text-primary">﴿{w.verse}﴾</span>}
+      {w.endOfVerse && <span className={cn('hifz-end mx-0.5 text-primary', !finished && !words.some((word, j) => word.surah === w.surah && word.verse === w.verse && status[j] !== 'pending') && 'invisible')}>﴿{w.verse}﴾</span>}
     </span>
   );
 
@@ -267,11 +315,13 @@ const HifzControl = () => {
           <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="control" disabled={listening}>Contrôle · اختبار</TabsTrigger><TabsTrigger value="plan" disabled={listening}>Suivi & révision · متابعة</TabsTrigger></TabsList>
         </Tabs>
         {tab === 'plan' ? <HifzPlanDashboard /> : <>
-        <RecitationDetector disabled={listening || starting} onDetected={location => {
-          reset(); setScope('pages'); setMode('pages'); setSurah(location.surah);
+        <div className={listening ? 'hidden' : 'space-y-3'}>
+        <RecitationDetector disabled={listening || starting || recordingTail} onDetected={location => {
+          reset(); setScope('surah'); setMode('pages'); setSurah(location.surah); setFrom(location.verse);
+          setTo(corpus?.[String(location.surah)]?.arabic.filter(v => v.page === location.page).at(-1)?.numberInSurah ?? location.verse);
           setPageStart(location.page); setPageEnd(location.page);
           const next = new URLSearchParams(params); next.delete('entry'); next.delete('pageStart'); next.delete('pageEnd');
-          next.set('surah', String(location.surah)); next.set('page', String(location.page)); setParams(next);
+          next.set('surah', String(location.surah)); next.set('page', String(location.page)); next.set('verse', String(location.verse)); next.set('detected', '1'); setParams(next);
         }} />
         {entryId && !trackedEntry && plan.ready && <p role="alert" className="text-sm text-destructive">Ce passage n’est pas disponible sur cet appareil ou ce compte.</p>}
         {trackedEntry && <p className="border-l-2 border-primary py-2 pl-3 font-semibold">{trackedEntry.label} <span className="text-sm font-normal text-muted-foreground">· {trackedEntry.ranges.length} sourate(s)</span></p>}
@@ -309,6 +359,8 @@ const HifzControl = () => {
           <Button variant={mode === 'verses' ? 'default' : 'outline'} size="sm" onClick={() => setMode('verses')}>Versets</Button>
         </div>
 
+        </div>
+
         {!speechAvailable && (
           <p className="rounded-md bg-destructive/10 p-3 text-sm">La reconnaissance vocale n'est pas disponible sur cet appareil. Utilisez Chrome sur Android ou ordinateur.</p>
         )}
@@ -335,13 +387,12 @@ const HifzControl = () => {
           </div>
         )}
 
-        {listening && <p role="status" className="text-center font-semibold text-primary">{score}% de justesse · {status.filter(s => s !== 'pending').length}/{words.length} mots</p>}
-        {loadError ? <p role="alert" className="text-sm text-destructive">{loadError}</p> : !corpus ? <Loader2 className="mx-auto animate-spin" /> : (
+        {loadError ? <p role="alert" className="text-sm text-destructive">{loadError}</p> : !corpus || !medinaPages ? <Loader2 className="mx-auto animate-spin" /> : (
           <div dir="rtl" className="space-y-4">
-            {groups.map((g) => (
-              <div key={`${mode}-${g.key}`} data-hifz-page={mode === 'pages' ? g.key : undefined} ref={node => { if (node) pageRefs.current.set(g.key, node); else pageRefs.current.delete(g.key); }} className="scroll-mt-16 rounded-lg border-2 border-accent/60 bg-card p-4">
-                {mode === 'pages' && <p className="mb-2 text-center text-xs text-muted-foreground">Page {g.key}</p>}
-                <p className="quran-text font-mushaf-hafs text-3xl leading-[2.4]">{g.items.map(({ w, i }) => renderWord(w, i))}</p>
+            {groups.filter(g => !listening || mode !== 'pages' || g.key === activeGroup).map((g) => (
+              <div key={`${mode}-${g.key}`} data-hifz-page={mode === 'pages' ? g.key : undefined} ref={node => { if (node) pageRefs.current.set(g.key, node); else pageRefs.current.delete(g.key); }} className="scroll-mt-28">
+                {mode === 'pages' ? <HifzMushafPage page={Number(g.key)} items={g.items} renderWord={renderWord} />
+                  : <p className="quran-text font-mushaf-hafs border-b border-border py-2 text-2xl leading-[1.9]">{g.items.map(({ w, i }) => renderWord(w, i))}</p>}
               </div>
             ))}
           </div>
@@ -367,13 +418,15 @@ const HifzControl = () => {
         </>}
       </section>
 
-      {tab === 'control' && <div className="fixed inset-x-0 bottom-0 flex flex-wrap justify-center gap-3 border-t border-border bg-background p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      {tab === 'control' && <div className="fixed inset-x-0 bottom-0 z-20 flex flex-wrap justify-center gap-3 border-t border-border bg-background p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {listening && <p role="status" className="w-full text-center font-semibold text-primary">{score}% de justesse · {status.filter(s => s !== 'pending').length}/{words.length} mots</p>}
+        {recordingTail && <p role="status" className="w-full text-center text-sm text-muted-foreground">Fin de l’enregistrement…</p>}
         {listening ? (
-          <Button size="lg" variant="destructive" onClick={stop} className="gap-2"><Square /> Terminer</Button>
+          <Button variant="destructive" onClick={stop} className="h-11 gap-2 px-3"><Square /> Terminer</Button>
         ) : (
-          <Button size="lg" onClick={start} disabled={!speechAvailable || !words.length || starting} className="gap-2">{starting ? <Loader2 className="animate-spin" /> : <Mic />} Commencer</Button>
+          <Button onClick={start} disabled={!speechAvailable || !words.length || starting || recordingTail} className="h-11 gap-2 px-3">{starting ? <Loader2 className="animate-spin" /> : <Mic />} Commencer</Button>
         )}
-        <Button size="lg" variant="outline" onClick={reset} disabled={listening || starting} className="gap-2"><RotateCcw /> Recommencer</Button>
+        <Button variant="outline" onClick={reset} disabled={listening || starting || recordingTail} className="h-11 gap-2 px-3"><RotateCcw /> Recommencer</Button>
       </div>}
     </div>
   );

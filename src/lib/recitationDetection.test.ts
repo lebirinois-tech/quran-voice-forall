@@ -6,8 +6,11 @@ import type { HifzCorpus } from './hifzPlan';
 const corpus = JSON.parse(readFileSync('public/data/quran-hafs-fr.json', 'utf8')) as HifzCorpus;
 const index = buildRecitationIndex(corpus);
 describe('Automatic recitation page detection', () => {
-  it('locates Ayat al-Kursi on page 42 without a manually selected surah', () => {
-    expect(detectRecitation(index, 'الله لا إله إلا هو الحي القيوم')).toMatchObject([{ surah: 2, verse: 255, page: 42 }]);
+  it('does not guess between the identical openings on pages 42 and 50', () => {
+    expect(detectRecitation(index, 'الله لا إله إلا هو الحي القيوم')).toMatchObject([{ surah: 2, verse: 255, page: 42 }, { surah: 3, verse: 2, page: 50 }]);
+  });
+  it('locates Ayat al-Kursi uniquely after its next words', () => {
+    expect(detectRecitation(index, 'الله لا إله إلا هو الحي القيوم لا تأخذه سنة')).toMatchObject([{ surah: 2, verse: 255, page: 42 }]);
   });
   it('locates the opening of Al-Baqarah on page 2', () => {
     expect(detectRecitation(index, 'ذلك الكتاب لا ريب فيه هدى للمتقين')).toMatchObject([{ surah: 2, verse: 2, page: 2 }]);
@@ -20,5 +23,8 @@ describe('Automatic recitation page detection', () => {
   });
   it('matches consecutive words across a verse boundary', () => {
     expect(detectRecitation(index, 'رب العالمين الرحمن الرحيم مالك يوم الدين')).toMatchObject([{ surah: 1, verse: 2, page: 1 }]);
+  });
+  it('locates Ash-Sharh itself, not the preceding surahs of page 596', () => {
+    expect(detectRecitation(index, 'ألم نشرح لك صدرك')).toMatchObject([{ surah: 94, verse: 1, page: 596 }]);
   });
 });

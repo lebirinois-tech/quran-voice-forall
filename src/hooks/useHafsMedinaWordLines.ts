@@ -13,15 +13,15 @@ export interface MedinaLineWord {
 export type MedinaPageLines = Record<number, MedinaLineWord[]>;
 
 type PackedWord = [number, number, MedinaWordKind, string];
-type PackedPages = Record<string, Record<string, PackedWord[]>>;
+export type PackedPages = Record<string, Record<string, PackedWord[]>>;
 
 let pagesPromise: Promise<PackedPages> | null = null;
 
-const loadPages = () => {
+export const loadMedinaPages = () => {
   pagesPromise ??= fetch('/data/hafs-medina-word-lines.json', { cache: 'force-cache' }).then((response) => {
     if (!response.ok) throw new Error(`Medina lines HTTP ${response.status}`);
     return response.json() as Promise<PackedPages>;
-  });
+  }).catch(error => { pagesPromise = null; throw error; });
   return pagesPromise;
 };
 
@@ -36,7 +36,7 @@ export const useHafsMedinaWordLines = (page: number, enabled: boolean) => {
       return;
     }
 
-    loadPages()
+    loadMedinaPages()
       .then((pages) => {
         if (cancelled) return;
         const packed = pages[String(page)];

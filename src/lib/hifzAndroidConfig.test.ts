@@ -22,5 +22,6 @@ it('déclare le microphone USB optionnel, les permissions et le service vocal, a
     expect(manifest).toContain('android.speech.RecognitionService');
     expect(readFileSync(join(java, 'MainActivity.java'), 'utf8').match(/registerPlugin\(HifzSpeechPlugin.class\)/g)).toHaveLength(1);
     expect(readFileSync(join(java, 'HifzSpeechPlugin.java'), 'utf8')).toContain('package app.quranaccespourtous.mobile;');
+    expect(readFileSync(join(java, 'HifzSpeechPlugin.java'), 'utf8')).toContain('intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)');
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
