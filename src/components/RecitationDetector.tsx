@@ -96,7 +96,7 @@ export function RecitationDetector({ onDetected, onBeforeListen, disabled, compa
     } catch { if (session.current === id) { stop(); setError(L('Impossible de démarrer l’écoute. Vérifiez le microphone puis réessayez.','تعذر بدء الاستماع. تحقق من الميكروفون ثم أعد المحاولة.','Could not start listening. Check the microphone and retry.')); } }
   };
   return <>
-    <Button variant="outline" size={compact ? 'icon' : 'sm'} disabled={disabled} title={L('Recherche audio','البحث الصوتي','Audio search')} aria-label={L('Recherche audio de la récitation','البحث الصوتي عن التلاوة','Audio search of the recitation')} className={compact ? 'h-6 w-6 shrink-0 rounded-full border-accent text-primary' : 'gap-2'} onClick={() => { setOpen(true); setError(''); setText(''); setMatches([]); }}>
+    <Button variant="outline" size={compact ? 'icon' : 'sm'} disabled={disabled} title={L('Recherche audio','البحث الصوتي','Audio search')} aria-label={L('Recherche audio de la récitation','البحث الصوتي عن التلاوة','Audio search of the recitation')} className={compact ? 'h-6 w-6 shrink-0 rounded-full border-accent text-primary' : 'gap-2'} onClick={() => { setOpen(true); void start(); }}>
       <ScanSearch className="h-4 w-4" />{!compact && L('Recherche audio','البحث الصوتي','Audio search')}
     </Button>
     <Dialog open={open} onOpenChange={value => { if (!value) stop(); setOpen(value); }}>

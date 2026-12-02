@@ -28,3 +28,17 @@ describe('Automatic recitation page detection', () => {
     expect(detectRecitation(index, 'ألم نشرح لك صدرك')).toMatchObject([{ surah: 94, verse: 1, page: 596 }]);
   });
 });
+describe('Dictation spelling versus Uthmani spelling', () => {
+  it.each([
+    ['تبارك الذي بيده الملك وهو على كل شيء قدير', 67, 1],
+    ['والضحى والليل اذا سجى ما ودعك ربك وما قلى', 93, 1],
+    ['الذين يؤمنون بالغيب ويقيمون الصلاة ومما رزقناهم ينفقون', 2, 3],
+    ['وإذ قال موسى لقومه يا قوم إنكم ظلمتم أنفسكم', 2, 54],
+    ['والسماء ذات البروج واليوم الموعود', 85, 1],
+  ])('locates %s', (text, surah, verse) => {
+    const found = detectRecitation(index, text);
+    expect(found).toHaveLength(1);
+    expect(found[0].surah).toBe(surah);
+    expect(found[0].verse).toBeLessThanOrEqual(verse + 1);
+  });
+});
