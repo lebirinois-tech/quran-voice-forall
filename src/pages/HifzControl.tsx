@@ -265,6 +265,17 @@ const HifzControl = () => {
     startWeb();
   };
 
+  const startRef = useRef(start);
+  startRef.current = start;
+  // After an audio detection, open the page and continue tracking automatically (detector mic released first).
+  const [autoStart, setAutoStart] = useState(false);
+  useEffect(() => {
+    if (!autoStart || !words.length || listening || starting) return;
+    setAutoStart(false);
+    const timer = setTimeout(() => { void startRef.current(); }, 500);
+    return () => clearTimeout(timer);
+  }, [autoStart, words, listening, starting]);
+
   const startNative = async (record = false) => {
     {
       const session = ++sessionRef.current;
@@ -408,7 +419,7 @@ const HifzControl = () => {
           setTo(corpus?.[String(location.surah)]?.arabic.filter(v => v.page === location.page).at(-1)?.numberInSurah ?? location.verse);
           setPageStart(location.page); setPageEnd(location.page);
           const next = new URLSearchParams(params); next.delete('entry'); next.delete('pageStart'); next.delete('pageEnd');
-          next.set('surah', String(location.surah)); next.set('page', String(location.page)); next.set('verse', String(location.verse)); next.set('detected', '1'); setParams(next);
+          next.set('surah', String(location.surah)); next.set('page', String(location.page)); next.set('verse', String(location.verse)); next.set('detected', '1'); setParams(next); setAutoStart(true);
         }} />
         {entryId && !trackedEntry && plan.ready && <p role="alert" className="text-sm text-destructive">Ce passage n’est pas disponible sur cet appareil ou ce compte.</p>}
         {trackedEntry && <p className="border-l-2 border-primary py-2 pl-3 font-semibold">{trackedEntry.label} <span className="text-sm font-normal text-muted-foreground">· {trackedEntry.ranges.length} sourate(s)</span></p>}
