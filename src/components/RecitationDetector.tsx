@@ -48,17 +48,34 @@ export function RecitationDetector({ onDetected, onBeforeListen, disabled, compa
       };
       const fail = (message: string) => { if (session.current !== id) return; stop(); setError(message); };
       const Ctor = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      const apk = Capacitor.getPlatform() === 'android';
+      const startNative = async () => {
+        try {
+          const nativeStop = await startNativeHifzSpeech(receive, fail);
+          if (session.current !== id) { await nativeStop(); return; }
+          cleanup.current = () => { void nativeStop().catch(() => undefined); };
+        } catch (e) { fail(e instanceof Error ? e.message : L('Impossible de démarrer l’écoute.','تعذر بدء الاستماع.','Could not start listening.')); }
+      };
       if (!Ctor) {
-        if (Capacitor.getPlatform() !== 'android') { fail(L('La reconnaissance vocale n’est pas disponible sur cet appareil.','التعرف الصوتي غير متاح على هذا الجهاز.','Speech recognition is not available on this device.')); return; }
-        const nativeStop = await startNativeHifzSpeech(receive, fail);
-        if (session.current !== id) { await nativeStop(); return; }
-        cleanup.current = () => { void nativeStop().catch(() => undefined); };
+        if (!apk) { fail(L('La reconnaissance vocale n’est pas disponible sur cet appareil.','التعرف الصوتي غير متاح على هذا الجهاز.','Speech recognition is not available on this device.')); return; }
+        await startNative();
         return;
       }
       const rec = new Ctor();
+      let heard = false;
+      let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+      // Inside the APK the WebView recognizer can stay silent: switch to Android's own speech service.
+      const switchToNative = () => {
+        clearTimeout(fallbackTimer);
+        if (!apk || heard || session.current !== id) return;
+        rec.onend = null; rec.onresult = null; rec.onerror = null;
+        try { rec.abort(); } catch { /* ignore */ }
+        void startNative();
+      };
       rec.lang = 'ar-SA'; rec.continuous = true; rec.interimResults = true;
       let final = '';
       rec.onresult = (event: any) => {
+        heard = true; clearTimeout(fallbackTimer);
         let interim = '';
         for (let i = event.resultIndex; i < event.results.length; i++) {
           if (event.results[i].isFinal) final += ' ' + event.results[i][0].transcript;
@@ -68,12 +85,14 @@ export function RecitationDetector({ onDetected, onBeforeListen, disabled, compa
       };
       rec.onerror = (event: any) => {
         if (event.error === 'no-speech' || event.error === 'aborted') return;
+        if (apk && !heard) { switchToNative(); return; }
         fail(event.error === 'not-allowed' ? L('Autorisez le microphone pour détecter la récitation.','اسمح باستخدام الميكروفون للتعرف على التلاوة.','Allow the microphone to detect the recitation.')
           : L('L’écoute s’est arrêtée. Vérifiez le microphone et le moteur vocal arabe, puis réessayez.','توقف الاستماع. تحقق من الميكروفون ومحرك الصوت العربي ثم أعد المحاولة.','Listening stopped. Check the microphone and Arabic speech engine, then retry.'));
       };
       rec.onend = () => { if (session.current === id) { try { rec.start(); } catch { fail(L('L’écoute s’est arrêtée. Réessayez.','توقف الاستماع. أعد المحاولة.','Listening stopped. Try again.')); } } };
-      cleanup.current = () => { rec.onend = null; rec.onresult = null; rec.onerror = null; rec.abort(); };
+      cleanup.current = () => { clearTimeout(fallbackTimer); rec.onend = null; rec.onresult = null; rec.onerror = null; rec.abort(); };
       rec.start();
+      if (apk) fallbackTimer = setTimeout(switchToNative, 6000);
     } catch { if (session.current === id) { stop(); setError(L('Impossible de démarrer l’écoute. Vérifiez le microphone puis réessayez.','تعذر بدء الاستماع. تحقق من الميكروفون ثم أعد المحاولة.','Could not start listening. Check the microphone and retry.')); } }
   };
   return <>
