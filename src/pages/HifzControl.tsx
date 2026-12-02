@@ -24,6 +24,7 @@ import { startNativeHifzSpeech } from '@/lib/hifzNativeSpeech';
 import { RecitationDetector } from '@/components/RecitationDetector';
 import { useAppLang } from '@/lib/i18n';
 import { Switch } from '@/components/ui/switch';
+import { getHifzBest, putHifzBest, deleteHifzBestAudio, isBetterAttempt, type HifzBest } from '@/lib/hifzBest';
 
 interface Word extends HifzPageWord { html: string }
 
@@ -95,6 +96,10 @@ const HifzControl = () => {
   const mountedRef = useRef(true);
   const appliedDetectionRef = useRef('');
   const [audioExt, setAudioExt] = useState('webm');
+  const audioBlobRef = useRef<Blob | null>(null);
+  const [best, setBest] = useState<HifzBest | null>(null);
+  const [bestUrl, setBestUrl] = useState<string | null>(null);
+  const bestSavedRef = useRef(false);
   const lang = useAppLang();
   const L = (fr: string, ar: string, en: string) => lang === 'ar' ? ar : lang === 'en' ? en : fr;
   // Recording stays user-selectable everywhere; on Android it is opt-in because a parallel recorder can silence recognition.
@@ -105,7 +110,7 @@ const HifzControl = () => {
   const toggleRecordAudio = (v: boolean) => { setRecordAudio(v); try { localStorage.setItem('hifz-record-audio', v ? '1' : '0'); } catch { /* ignore */ } };
   const clearAudio = useCallback(() => {
     if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
-    audioUrlRef.current = null; setAudioUrl(null);
+    audioUrlRef.current = null; setAudioUrl(null); audioBlobRef.current = null;
   }, []);
   const startAudioCapture = async () => {
     try {
@@ -119,7 +124,8 @@ const HifzControl = () => {
       mr.onstop = () => {
         stream.getTracks().forEach(t => t.stop());
         if (chunks.length && mountedRef.current) {
-          const url = URL.createObjectURL(new Blob(chunks, { type: mime }));
+          const blob = new Blob(chunks, { type: mime }); audioBlobRef.current = blob;
+          const url = URL.createObjectURL(blob);
           if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
           audioUrlRef.current = url; setAudioExt(mime === 'audio/mp4' ? 'm4a' : 'webm'); setAudioUrl(url);
         }
@@ -180,8 +186,29 @@ const HifzControl = () => {
     [words, transcript, finished],
   );
   const score = recitationScore(status);
+  const bestKey = JSON.stringify(ranges);
+  useEffect(() => {
+    let alive = true; setBest(null);
+    getHifzBest(bestKey).then(b => { if (alive) setBest(b ?? null); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [bestKey]);
+  useEffect(() => {
+    const url = best?.audio ? URL.createObjectURL(best.audio) : null;
+    setBestUrl(url);
+    return () => { if (url) URL.revokeObjectURL(url); };
+  }, [best]);
+  // Keep the best attempt (score + recording) once the recording tail has been flushed.
+  useEffect(() => {
+    if (!finished || listening || recordingTail || bestSavedRef.current) return;
+    bestSavedRef.current = true;
+    const audio = audioBlobRef.current ?? undefined;
+    if (!isBetterAttempt(best ?? undefined, score, !!audio)) return;
+    const rec: HifzBest = { key: bestKey, score, date: new Date().toISOString(), audio,
+      correct: status.filter(s => s === 'ok' || s === 'approx').length, wrong: status.filter(s => s === 'wrong').length, missed: status.filter(s => s === 'missed').length };
+    putHifzBest(rec).then(() => { setBest(rec); toast.success(L('Nouveau meilleur résultat enregistré','تم حفظ أفضل نتيجة جديدة','New best result saved')); }).catch(() => undefined);
+  }, [finished, listening, recordingTail, best, score, status, bestKey]);
 
-  const reset = () => { clearAudio(); finalRef.current = ''; setTranscript(''); setFinished(false); setSelected(null); setReviewSaved(false); setSpeechError(''); };
+  const reset = () => { bestSavedRef.current = false; clearAudio(); finalRef.current = ''; setTranscript(''); setFinished(false); setSelected(null); setReviewSaved(false); setSpeechError(''); };
   const saveResult = () => {
     if (reviewSaved) return;
     const matching = trackedEntry ?? plan.entries.find(e => JSON.stringify(e.ranges) === JSON.stringify(ranges));
@@ -421,6 +448,17 @@ const HifzControl = () => {
               {androidDevice && <p className="text-xs text-muted-foreground">{L('Sur Android, l’enregistrement peut gêner le suivi des mots.','على أندرويد قد يعيق التسجيل تتبع الكلمات.','On Android, recording may interfere with word tracking.')}</p>}
             </div>
             <Switch checked={recordAudio} onCheckedChange={toggleRecordAudio} aria-label={L('Enregistrer ma récitation','تسجيل تلاوتي','Record my recitation')} />
+          </div>
+        )}
+
+        {best && !listening && (
+          <div className="rounded-lg border border-primary/40 bg-primary/5 p-3 space-y-2">
+            <p className="text-sm font-semibold">{L('Meilleur résultat','أفضل نتيجة','Best result')} : <span className="text-primary">{best.score}%</span> · {best.correct} {L('justes','صحيحة','correct')}, {best.wrong} {L('erronés','خاطئة','wrong')}, {best.missed} {L('oubliés','منسية','missed')} · {new Date(best.date).toLocaleDateString(lang === 'ar' ? 'ar' : lang === 'en' ? 'en' : 'fr')}</p>
+            {bestUrl && <>
+              <p className="text-xs text-muted-foreground">{L('Écouter ma meilleure récitation','الاستماع إلى أفضل تلاوة لي','Listen to my best recitation')}</p>
+              <audio controls src={bestUrl} className="w-full" />
+              <Button size="sm" variant="outline" className="gap-2" onClick={() => { void deleteHifzBestAudio(best.key).then(() => setBest({ ...best, audio: undefined })); }}><Trash2 className="h-4 w-4" /> {L('Supprimer l’audio','حذف التسجيل','Delete audio')}</Button>
+            </>}
           </div>
         )}
 
