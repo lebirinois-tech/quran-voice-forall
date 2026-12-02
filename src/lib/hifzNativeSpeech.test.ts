@@ -32,6 +32,16 @@ describe('Reconnaissance vocale Android', () => {
     expect(f.bridge.start).toHaveBeenCalledTimes(2);
     await stop();
   });
+  it('relance la reconnaissance après une erreur passagère au lieu de s’arrêter', async () => {
+    vi.useFakeTimers();
+    const f = fakeBridge(), onError = vi.fn();
+    const stop = await startNativeHifzSpeech(vi.fn(), onError, f.bridge);
+    f.emit({ error: 5 });
+    await vi.advanceTimersByTimeAsync(400);
+    expect(onError).not.toHaveBeenCalled();
+    expect(f.bridge.start).toHaveBeenCalledTimes(2);
+    await stop();
+  });
   it('arrête les relances et libère les écouteurs lors de Terminer', async () => {
     vi.useFakeTimers();
     const f = fakeBridge(), onText = vi.fn();

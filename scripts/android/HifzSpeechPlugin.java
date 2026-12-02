@@ -140,6 +140,7 @@ public class HifzSpeechPlugin extends Plugin {
 
     private void begin(PluginCall call) {
         boolean record = Boolean.TRUE.equals(call.getBoolean("record", false)) && sharedCaptureSupported();
+        boolean preferOffline = Boolean.TRUE.equals(call.getBoolean("preferOffline", false));
         getActivity().runOnUiThread(() -> {
             try {
                 destroyRecognizer();
@@ -180,7 +181,7 @@ public class HifzSpeechPlugin extends Plugin {
                 intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
                 intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SA");
                 intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-                intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+                if (preferOffline) intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
                 intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
                 if (readSide != null) {
                     intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, readSide);

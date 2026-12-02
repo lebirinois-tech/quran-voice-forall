@@ -3,7 +3,7 @@ import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 interface SpeechEvent { text?: string; final?: boolean; error?: number }
 export interface HifzSpeechBridge {
   available(): Promise<{ available: boolean; sharedRecording?: boolean }>;
-  start(options?: { record?: boolean }): Promise<void>;
+  start(options?: { record?: boolean; preferOffline?: boolean }): Promise<void>;
   finishRecording?(): Promise<{ data?: string; mime?: string }>;
   stop(): Promise<void>;
   addListener(event: 'result', callback: (event: SpeechEvent) => void): Promise<PluginListenerHandle>;
@@ -22,6 +22,9 @@ export async function startNativeHifzSpeech(
   let stopped = false;
   let committed = '';
   let emptySessions = 0;
+  let transientErrors = 0;
+  // Online recognition first (works on every phone); offline only when the network is gone.
+  const startOptions = { ...options, preferOffline: typeof navigator !== 'undefined' && navigator.onLine === false };
   let timer: ReturnType<typeof setTimeout> | undefined;
   let listener: PluginListenerHandle | undefined;
   const stop = async () => {
@@ -37,26 +40,33 @@ export async function startNativeHifzSpeech(
   const restart = () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
-      if (!stopped) void native.start(options).catch(() => fail('Impossible d’accéder au microphone. Vérifiez son autorisation et son branchement.'));
+      if (!stopped) void native.start(startOptions).catch(() => fail('Impossible d’accéder au microphone. Vérifiez son autorisation et son branchement.'));
     }, 400);
   };
   listener = await native.addListener('result', event => {
     if (stopped) return;
     if (event.error !== undefined) {
       if ((event.error === 6 || event.error === 7) && ++emptySessions < 3) { restart(); return; }
+      // Offline language pack missing: retry online.
+      if ((event.error === 12 || event.error === 13) && startOptions.preferOffline) { startOptions.preferOffline = false; restart(); return; }
+      // Busy/client/network/server hiccups are transient on phones: retry a few times.
+      if ([1, 2, 4, 5, 8, 11].includes(event.error) && ++transientErrors < 4) {
+        if ((event.error === 1 || event.error === 2) && !startOptions.preferOffline) startOptions.preferOffline = true;
+        restart(); return;
+      }
       fail(event.error === 9 ? 'Autorisez le microphone dans les réglages Android de l’application.'
         : event.error === 6 || event.error === 7 ? 'Aucune voix détectée. Vérifiez que le microphone est branché et utilisable par les applications.'
-        : 'La reconnaissance vocale Android s’est arrêtée. Vérifiez le microphone, le service vocal et la connexion Internet.');
+        : `La reconnaissance vocale Android s’est arrêtée (code ${event.error}). Vérifiez le microphone, le service vocal et la connexion Internet.`);
       return;
     }
     const text = event.text?.trim() ?? '';
-    if (text) { emptySessions = 0; onText([committed, text].filter(Boolean).join(' ')); }
+    if (text) { emptySessions = 0; transientErrors = 0; onText([committed, text].filter(Boolean).join(' ')); }
     if (event.final) {
       committed = [committed, text].filter(Boolean).join(' ');
       restart();
     }
   });
-  try { await native.start(options); }
+  try { await native.start(startOptions); }
   catch (error) { await stop(); throw error; }
   return stop;
 }
