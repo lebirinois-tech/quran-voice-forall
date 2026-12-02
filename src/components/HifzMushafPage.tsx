@@ -39,13 +39,22 @@ export function HifzMushafPage<T extends HifzPageWord>({ page, items, renderWord
         size *= ratio * 0.98;
         element.style.setProperty('--hifz-font', `${Math.max(minimum, size)}px`);
       }
+      // As in the reading Mushaf: short lines (pages 1–2, surah endings) stay grouped and centred
+      // instead of spreading a few words across the whole width.
+      element.querySelectorAll<HTMLElement>('[data-hifz-line]').forEach(line => {
+        const content = line.firstElementChild as HTMLElement | null;
+        if (!content) return;
+        content.dataset.short = '';
+        const natural = content.scrollWidth;
+        content.dataset.short = page <= 2 || natural < line.clientWidth * 0.72 ? 'true' : '';
+      });
     };
     fit();
     void document.fonts.ready.then(fit);
     const observer = new ResizeObserver(fit);
     observer.observe(element);
     return () => { cancelled = true; observer.disconnect(); };
-  }, [items, lines, rows.length]);
+  }, [items, lines, rows.length, page]);
 
   return <article className="hifz-mushaf-page border-2 border-accent bg-card p-2" aria-label={`Page ${page}`}>
     <div ref={ref} className="hifz-mushaf-lines font-mushaf-hafs" dir="rtl">

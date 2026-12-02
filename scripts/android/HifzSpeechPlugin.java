@@ -2,7 +2,16 @@ package app.quranaccespourtous.mobile;
 
 import android.Manifest;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.MediaRecorder;
+import android.util.Base64;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -22,11 +31,82 @@ import java.util.ArrayList;
 })
 public class HifzSpeechPlugin extends Plugin {
     private SpeechRecognizer recognizer;
+    // One microphone capture shared by the recording and the recognizer (Android 13+),
+    // because Android gives the microphone to a single consumer at a time.
+    private static final int RATE = 16000;
+    private static final int MAX_BYTES = RATE * 2 * 60 * 12;
+    private AudioRecord audioRecord;
+    private Thread captureThread;
+    private volatile boolean capturing = false;
+    private final ByteArrayOutputStream pcm = new ByteArrayOutputStream();
+    private volatile OutputStream pipeOut;
+
+    private boolean sharedCaptureSupported() { return Build.VERSION.SDK_INT >= 33; }
+
+    private void startCapture() {
+        if (capturing) return;
+        int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+        audioRecord = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE));
+        synchronized (pcm) { pcm.reset(); }
+        audioRecord.startRecording();
+        capturing = true;
+        captureThread = new Thread(() -> {
+            byte[] buffer = new byte[3200];
+            while (capturing) {
+                int n = audioRecord.read(buffer, 0, buffer.length);
+                if (n <= 0) continue;
+                synchronized (pcm) { if (pcm.size() < MAX_BYTES) pcm.write(buffer, 0, n); }
+                OutputStream out = pipeOut;
+                if (out != null) {
+                    try { out.write(buffer, 0, n); }
+                    catch (IOException e) { closePipe(); }
+                }
+            }
+        });
+        captureThread.start();
+    }
+
+    private synchronized void closePipe() {
+        OutputStream out = pipeOut;
+        pipeOut = null;
+        if (out != null) { try { out.close(); } catch (IOException ignored) {} }
+    }
+
+    private void stopCapture() {
+        capturing = false;
+        closePipe();
+        if (captureThread != null) { try { captureThread.join(500); } catch (InterruptedException ignored) {} captureThread = null; }
+        if (audioRecord != null) { try { audioRecord.stop(); } catch (Exception ignored) {} audioRecord.release(); audioRecord = null; }
+    }
+
+    private static void writeInt(ByteArrayOutputStream o, int v) { o.write(v); o.write(v >> 8); o.write(v >> 16); o.write(v >> 24); }
+    private static void writeShort(ByteArrayOutputStream o, int v) { o.write(v); o.write(v >> 8); }
+
+    @PluginMethod
+    public void finishRecording(PluginCall call) {
+        stopCapture();
+        byte[] data;
+        synchronized (pcm) { data = pcm.toByteArray(); pcm.reset(); }
+        JSObject result = new JSObject();
+        if (data.length > 0) {
+            ByteArrayOutputStream wav = new ByteArrayOutputStream();
+            wav.write('R'); wav.write('I'); wav.write('F'); wav.write('F'); writeInt(wav, 36 + data.length);
+            wav.write('W'); wav.write('A'); wav.write('V'); wav.write('E');
+            wav.write('f'); wav.write('m'); wav.write('t'); wav.write(' '); writeInt(wav, 16); writeShort(wav, 1); writeShort(wav, 1);
+            writeInt(wav, RATE); writeInt(wav, RATE * 2); writeShort(wav, 2); writeShort(wav, 16);
+            wav.write('d'); wav.write('a'); wav.write('t'); wav.write('a'); writeInt(wav, data.length);
+            wav.write(data, 0, data.length);
+            result.put("data", Base64.encodeToString(wav.toByteArray(), Base64.NO_WRAP));
+            result.put("mime", "audio/wav");
+        }
+        call.resolve(result);
+    }
 
     @PluginMethod
     public void available(PluginCall call) {
         JSObject result = new JSObject();
         result.put("available", SpeechRecognizer.isRecognitionAvailable(getContext()));
+        result.put("sharedRecording", sharedCaptureSupported());
         call.resolve(result);
     }
 
@@ -55,12 +135,23 @@ public class HifzSpeechPlugin extends Plugin {
             recognizer.destroy();
             recognizer = null;
         }
+        closePipe();
     }
 
     private void begin(PluginCall call) {
+        boolean record = Boolean.TRUE.equals(call.getBoolean("record", false)) && sharedCaptureSupported();
         getActivity().runOnUiThread(() -> {
             try {
                 destroyRecognizer();
+                ParcelFileDescriptor readSide = null;
+                if (record) {
+                    try {
+                        startCapture();
+                        ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
+                        readSide = pipe[0];
+                        pipeOut = new ParcelFileDescriptor.AutoCloseOutputStream(pipe[1]);
+                    } catch (Exception e) { stopCapture(); readSide = null; }
+                }
                 recognizer = SpeechRecognizer.createSpeechRecognizer(getContext());
                 recognizer.setRecognitionListener(new RecognitionListener() {
                     public void onReadyForSpeech(Bundle params) {}
@@ -91,6 +182,12 @@ public class HifzSpeechPlugin extends Plugin {
                 intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
                 intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
                 intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+                if (readSide != null) {
+                    intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, readSide);
+                    intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1);
+                    intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT);
+                    intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, RATE);
+                }
                 recognizer.startListening(intent);
                 call.resolve();
             } catch (Exception error) {
@@ -107,6 +204,6 @@ public class HifzSpeechPlugin extends Plugin {
 
     @Override
     protected void handleOnDestroy() {
-        getActivity().runOnUiThread(this::destroyRecognizer);
+        getActivity().runOnUiThread(() -> { destroyRecognizer(); stopCapture(); });
     }
 }

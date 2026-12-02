@@ -20,7 +20,7 @@ import { hifzPageWords, hifzRangesForPages, type HifzPageWord } from '@/lib/hifz
 import { finishHifzRecording } from '@/lib/hifzRecording';
 import { HifzMushafPage } from '@/components/HifzMushafPage';
 import { activeHifzGroup } from '@/lib/hifzPages';
-import { startNativeHifzSpeech } from '@/lib/hifzNativeSpeech';
+import { startNativeHifzSpeech, nativeSharedRecordingAvailable, finishNativeHifzRecording } from '@/lib/hifzNativeSpeech';
 import { RecitationDetector } from '@/components/RecitationDetector';
 import { useAppLang } from '@/lib/i18n';
 import { Switch } from '@/components/ui/switch';
@@ -91,6 +91,8 @@ const HifzControl = () => {
   const mediaRef = useRef<MediaRecorder | null>(null);
   const closeRecordingRef = useRef<(() => void) | null>(null);
   const [recordingTail, setRecordingTail] = useState(false);
+  // APK on Android 13+: one native capture feeds both the recognizer and the recording.
+  const nativeRecordRef = useRef(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const mountedRef = useRef(true);
@@ -230,6 +232,20 @@ const HifzControl = () => {
     nativeStopRef.current = null;
     recRef.current?.stop();
     stopAudioCapture(true);
+    if (nativeRecordRef.current) {
+      nativeRecordRef.current = false;
+      setRecordingTail(true);
+      // Keep the 1.5 s tail so the last word is not cut, then collect the shared recording.
+      setTimeout(() => {
+        void finishNativeHifzRecording().then(blob => {
+          if (!blob || !mountedRef.current) return;
+          audioBlobRef.current = blob;
+          const url = URL.createObjectURL(blob);
+          if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
+          audioUrlRef.current = url; setAudioExt('wav'); setAudioUrl(url);
+        }).catch(() => undefined).finally(() => { if (mountedRef.current) setRecordingTail(false); });
+      }, 1500);
+    }
     setListening(false);
     if (transcript.trim()) setFinished(true);
     else { setFinished(false); setSpeechError(L('Aucun mot reconnu : le résultat n’est pas évalué. Vérifiez l’autorisation du microphone et le moteur vocal arabe.','لم تُتعرَّف أي كلمة: لم يُقيَّم الاختبار. تحقق من إذن الميكروفون ومحرك التعرف العربي.','No word recognized: the result is not scored. Check the microphone permission and the Arabic speech engine.') + (androidDevice && mediaRef.current ? ' ' + L('Sur Android, désactivez « Enregistrer ma récitation » pour libérer le microphone.','على أندرويد، أوقف «تسجيل تلاوتي» لتحرير الميكروفون.','On Android, turn off “Record my recitation” to free the microphone.') : '')); }
@@ -239,13 +255,17 @@ const HifzControl = () => {
     if (!speechAvailable || starting || recordingTail || !words.length) return;
     reset();
     if (nativeAndroid) {
-      await startNative();
+      await startNative(recordAudio);
+      return;
+    }
+    if (capacitorAndroid && recordAudio && await nativeSharedRecordingAvailable()) {
+      await startNative(true);
       return;
     }
     startWeb();
   };
 
-  const startNative = async () => {
+  const startNative = async (record = false) => {
     {
       const session = ++sessionRef.current;
       setStarting(true);
@@ -258,7 +278,8 @@ const HifzControl = () => {
           wantRef.current = false;
           setListening(false);
           setSpeechError(message);
-        });
+        }, undefined, { record });
+        if (record) nativeRecordRef.current = true;
         if (sessionRef.current !== session) { await stopNative(); return; }
         nativeStopRef.current = stopNative;
         setListening(wantRef.current);
@@ -326,6 +347,7 @@ const HifzControl = () => {
     if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
     audioUrlRef.current = null;
     void nativeStopRef.current?.().catch(() => undefined);
+    if (nativeRecordRef.current) { nativeRecordRef.current = false; void finishNativeHifzRecording().catch(() => undefined); }
     };
   }, [stopAudioCapture]);
   useEffect(() => {

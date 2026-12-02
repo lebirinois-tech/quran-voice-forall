@@ -2,8 +2,9 @@ import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 
 interface SpeechEvent { text?: string; final?: boolean; error?: number }
 export interface HifzSpeechBridge {
-  available(): Promise<{ available: boolean }>;
-  start(): Promise<void>;
+  available(): Promise<{ available: boolean; sharedRecording?: boolean }>;
+  start(options?: { record?: boolean }): Promise<void>;
+  finishRecording?(): Promise<{ data?: string; mime?: string }>;
   stop(): Promise<void>;
   addListener(event: 'result', callback: (event: SpeechEvent) => void): Promise<PluginListenerHandle>;
 }
@@ -13,6 +14,7 @@ export async function startNativeHifzSpeech(
   onText: (text: string) => void,
   onError: (message: string) => void,
   native: HifzSpeechBridge = bridge,
+  options: { record?: boolean } = {},
 ): Promise<() => Promise<void>> {
   if (!(await native.available()).available) {
     throw new Error('Le service de reconnaissance vocale Android est absent sur cette console. Activez ou installez un service vocal compatible avec l’arabe.');
@@ -35,7 +37,7 @@ export async function startNativeHifzSpeech(
   const restart = () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
-      if (!stopped) void native.start().catch(() => fail('Impossible d’accéder au microphone. Vérifiez son autorisation et son branchement.'));
+      if (!stopped) void native.start(options).catch(() => fail('Impossible d’accéder au microphone. Vérifiez son autorisation et son branchement.'));
     }, 400);
   };
   listener = await native.addListener('result', event => {
@@ -54,7 +56,21 @@ export async function startNativeHifzSpeech(
       restart();
     }
   });
-  try { await native.start(); }
+  try { await native.start(options); }
   catch (error) { await stop(); throw error; }
   return stop;
+}
+
+/** Whether this Android can share one microphone capture between recording and recognition (Android 13+). */
+export async function nativeSharedRecordingAvailable(native: HifzSpeechBridge = bridge): Promise<boolean> {
+  try { const r = await native.available(); return !!r.available && !!r.sharedRecording; } catch { return false; }
+}
+
+/** Stops the shared capture and returns the recitation as a WAV blob, if any was recorded. */
+export async function finishNativeHifzRecording(native: HifzSpeechBridge = bridge): Promise<Blob | null> {
+  if (!native.finishRecording) return null;
+  const { data, mime } = await native.finishRecording();
+  if (!data) return null;
+  const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+  return new Blob([bytes], { type: mime ?? 'audio/wav' });
 }

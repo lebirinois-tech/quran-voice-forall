@@ -415,7 +415,8 @@
 }
 
 /* Hifz keeps official rows intact while fitting above the fixed controls. */
-.hifz-mushaf-page { height: min(760px, calc(100dvh - 15rem)); min-height: 0; max-width: 580px; margin-inline: auto; }
+.hifz-mushaf-page { height: min(760px, calc(100dvh - 15rem)); min-height: 0; aspect-ratio: 0.64; width: auto; max-width: min(100%, 520px); margin-inline: auto; }
+.hifz-mushaf-words[data-short="true"] { flex: 0 1 auto; justify-content: center; margin-inline: auto; gap: 0.3em; }
 .hifz-mushaf-lines { height: calc(100% - 1.5rem); display: grid; grid-auto-rows: 1fr; font-size: var(--hifz-font, 22px); }
 .hifz-mushaf-line { display: flex; align-items: center; min-width: 0; min-height: 0; white-space: nowrap; line-height: 1.7; }
 .hifz-mushaf-words { display: flex; align-items: center; justify-content: space-between; flex: 1; min-width: max-content; gap: 0.18em; }
