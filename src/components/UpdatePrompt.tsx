@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
-import { checkPwaUpdate, registerQuranPwa, shouldRegisterPwa } from '@/lib/registerPwa';
+import { checkPwaUpdate, consumePwaUpdatedFlag, registerQuranPwa, shouldRegisterPwa } from '@/lib/registerPwa';
 import { fetchInstalledUpdateVersion, hasInstalledUpdate, isNativeApp, openApkUpdate, UPDATE_INTERVAL_MS, UPDATE_START_DELAY_MS } from '@/lib/appUpdates';
 import { updateMessage } from '@/lib/updateMessages';
 
@@ -72,6 +72,7 @@ export const useUpdateCheck = () => {
 
 export const UpdatePrompt = () => {
   useEffect(() => {
+    if (consumePwaUpdatedFlag()) toast.success(updateMessage('webUpdated'), { duration: 6000 });
     registerQuranPwa((update) => {
       window.dispatchEvent(new CustomEvent('quran-app-update-ready', { detail: { update } }));
     });

@@ -2,7 +2,7 @@ import { render, act, cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ fetch: vi.fn(), native: vi.fn(), newer: vi.fn(), info: vi.fn(), error: vi.fn(), success: vi.fn(), open: vi.fn(), pwa: vi.fn() }));
-vi.mock('@/lib/registerPwa', () => ({ registerQuranPwa: vi.fn(), shouldRegisterPwa: () => true, checkPwaUpdate: mocks.pwa }));
+vi.mock('@/lib/registerPwa', () => ({ consumePwaUpdatedFlag: () => false, registerQuranPwa: vi.fn(), shouldRegisterPwa: () => true, checkPwaUpdate: mocks.pwa }));
 vi.mock('@/lib/appUpdates', () => ({ fetchInstalledUpdateVersion: mocks.fetch, hasInstalledUpdate: mocks.newer, isNativeApp: mocks.native, openApkUpdate: mocks.open, UPDATE_INTERVAL_MS: 300000, UPDATE_START_DELAY_MS: 2000 }));
 vi.mock('sonner', () => ({ toast: { info: mocks.info, error: mocks.error, success: mocks.success } }));
 import { UpdatePrompt, useUpdateCheck } from './UpdatePrompt';

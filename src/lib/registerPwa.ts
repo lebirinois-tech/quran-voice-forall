@@ -1,6 +1,17 @@
 import { registerSW } from "virtual:pwa-register";
 import { isNativeApp } from './appUpdates';
 
+export const PWA_UPDATED_KEY = 'quran-pwa-updated';
+
+/** True once, on the first page shown after a new web version replaced the old one. */
+export const consumePwaUpdatedFlag = () => {
+  try {
+    if (sessionStorage.getItem(PWA_UPDATED_KEY) !== '1') return false;
+    sessionStorage.removeItem(PWA_UPDATED_KEY);
+    return true;
+  } catch { return false; }
+};
+
 let registered = false;
 let activeRegistration: ServiceWorkerRegistration | undefined;
 let applyUpdate: (() => Promise<void>) | undefined;
@@ -67,6 +78,13 @@ export const registerQuranPwa = (onNeedRefresh?: (update: () => Promise<void>) =
 
   if (registered) return;
   registered = true;
+
+  // The new version installs and reloads silently: remember it so the next page announces it.
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return;
+    try { sessionStorage.setItem(PWA_UPDATED_KEY, '1'); } catch { /* ignore */ }
+  });
 
   let updateSW: ((reloadPage?: boolean) => Promise<void>) | undefined;
   updateSW = registerSW({
