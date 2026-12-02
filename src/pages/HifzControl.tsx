@@ -78,7 +78,9 @@ const HifzControl = () => {
   // SpeechRecognition (0 words revealed), so on Android the microphone stays dedicated to recognition.
   const androidDevice = Capacitor.getPlatform() === 'android'
     || (typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent));
-  const speechAvailable = nativeAndroid || !!SpeechRecognitionCtor;
+  // Inside the APK the WebView may expose a recognizer that never delivers words: fall back to the native bridge.
+  const capacitorAndroid = Capacitor.getPlatform() === 'android';
+  const speechAvailable = capacitorAndroid || !!SpeechRecognitionCtor;
   const nativeStopRef = useRef<(() => Promise<void>) | null>(null);
   const sessionRef = useRef(0);
   const [starting, setStarting] = useState(false);
@@ -194,6 +196,7 @@ const HifzControl = () => {
   };
 
   const stop = useCallback(() => {
+    clearTimeout(fallbackTimerRef.current);
     wantRef.current = false;
     sessionRef.current += 1;
     void nativeStopRef.current?.().catch(() => undefined);
@@ -202,13 +205,21 @@ const HifzControl = () => {
     stopAudioCapture(true);
     setListening(false);
     if (transcript.trim()) setFinished(true);
-    else { setFinished(false); setSpeechError('Aucun mot reconnu : le résultat n’est pas évalué. Vérifiez l’autorisation du microphone et le moteur vocal arabe.'); }
+    else { setFinished(false); setSpeechError(L('Aucun mot reconnu : le résultat n’est pas évalué. Vérifiez l’autorisation du microphone et le moteur vocal arabe.','لم تُتعرَّف أي كلمة: لم يُقيَّم الاختبار. تحقق من إذن الميكروفون ومحرك التعرف العربي.','No word recognized: the result is not scored. Check the microphone permission and the Arabic speech engine.') + (androidDevice && mediaRef.current ? ' ' + L('Sur Android, désactivez « Enregistrer ma récitation » pour libérer le microphone.','على أندرويد، أوقف «تسجيل تلاوتي» لتحرير الميكروفون.','On Android, turn off “Record my recitation” to free the microphone.') : '')); }
   }, [stopAudioCapture, transcript]);
 
   const start = async () => {
     if (!speechAvailable || starting || recordingTail || !words.length) return;
     reset();
     if (nativeAndroid) {
+      await startNative();
+      return;
+    }
+    startWeb();
+  };
+
+  const startNative = async () => {
+    {
       const session = ++sessionRef.current;
       setStarting(true);
       wantRef.current = true;
@@ -230,14 +241,27 @@ const HifzControl = () => {
           setSpeechError(error instanceof Error ? error.message : 'Impossible d’accéder au microphone Android.');
         }
       } finally { if (sessionRef.current === session) setStarting(false); }
-      return;
     }
+  };
+
+  const fallbackTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const startWeb = () => {
     if (!SpeechRecognitionCtor) return;
+    let heard = false;
+    const switchToNative = () => {
+      clearTimeout(fallbackTimerRef.current);
+      if (!capacitorAndroid || heard || !wantRef.current || recRef.current !== rec) return;
+      recRef.current = null;
+      rec.onend = null; rec.onerror = null; rec.onresult = null;
+      try { rec.abort(); } catch { /* ignore */ }
+      void startNative();
+    };
     const rec = new SpeechRecognitionCtor();
     rec.lang = 'ar-SA';
     rec.continuous = true;
     rec.interimResults = true;
     rec.onresult = (e: any) => {
+      heard = true; clearTimeout(fallbackTimerRef.current);
       let interim = '';
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const r = e.results[i];
@@ -251,6 +275,7 @@ const HifzControl = () => {
     // Only a refused permission ends the session: transient errors (such as 'audio-capture' while the
     // recorder opens the microphone on phones) are retried by onend, as in the version that worked.
     rec.onerror = (e: any) => {
+      if (capacitorAndroid && !heard && ['not-allowed', 'service-not-allowed', 'network', 'audio-capture', 'language-not-supported'].includes(e.error)) { switchToNative(); return; }
       if (e.error === 'not-allowed') {
         wantRef.current = false; setListening(false); stopAudioCapture();
         setSpeechError('Autorisez le microphone pour utiliser le contrôle vocal.');
@@ -261,12 +286,15 @@ const HifzControl = () => {
     try { rec.start(); } catch { wantRef.current = false; setSpeechError('Le microphone n’a pas pu démarrer. Réessayez.'); return; }
     if (recordAudio) void startAudioCapture();
     setListening(true);
+    // No word after a few seconds inside the APK: the WebView recognizer is silent, use Android's own service.
+    if (capacitorAndroid) fallbackTimerRef.current = setTimeout(switchToNative, 6000);
   };
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
     mountedRef.current = false;
+    clearTimeout(fallbackTimerRef.current);
     sessionRef.current += 1; wantRef.current = false; recRef.current?.abort?.(); stopAudioCapture();
     if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
     audioUrlRef.current = null;
@@ -285,7 +313,7 @@ const HifzControl = () => {
       <Button variant="ghost"
         type="button"
         onClick={() => finished && setSelected(i)}
-        className={cn('hifz-word transition-opacity duration-300', revealed(i) ? 'opacity-100' : 'opacity-0', finished && STATUS_CLASS[status[i]])}
+        className={cn('hifz-word transition-opacity duration-300', !revealed(i) && 'hifz-pending', finished && STATUS_CLASS[status[i]])}
         aria-label={revealed(i) ? w.text : 'mot masqué'}
         dangerouslySetInnerHTML={{ __html: w.html }}
       />
@@ -375,7 +403,7 @@ const HifzControl = () => {
           <p className="rounded-md bg-destructive/10 p-3 text-sm">La reconnaissance vocale n'est pas disponible sur cet appareil. Utilisez Chrome sur Android ou ordinateur.</p>
         )}
         {speechError && <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm">{speechError}</p>}
-        {androidDevice && listening && <p role="status" className="text-xs text-muted-foreground">Sur Android, le microphone est réservé au suivi des mots ; l’enregistrement audio n’est pas disponible pendant le contrôle.</p>}
+        {androidDevice && listening && recordAudio && <p role="status" className="text-xs text-muted-foreground">{L('Enregistrement en cours : si les mots n’apparaissent pas, arrêtez et désactivez l’enregistrement.','التسجيل جارٍ: إن لم تظهر الكلمات فأوقف التسجيل.','Recording: if words do not appear, stop and turn recording off.')}</p>}
 
         {finished && (
           <div className="rounded-lg border border-border bg-card p-4 text-center">
@@ -396,7 +424,7 @@ const HifzControl = () => {
           </div>
         )}
 
-        {finished && audioUrl && (
+        {audioUrl && !listening && !recordingTail && (
           <div className="rounded-lg border border-border bg-card p-3 space-y-2">
             <p className="text-sm font-semibold">{L('Réécouter votre récitation','استمع لتلاوتك','Listen to your recitation')}</p>
             <audio controls src={audioUrl} className="w-full" />
