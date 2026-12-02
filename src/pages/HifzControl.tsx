@@ -21,6 +21,8 @@ import { finishHifzRecording } from '@/lib/hifzRecording';
 import { HifzMushafPage } from '@/components/HifzMushafPage';
 import { activeHifzGroup } from '@/lib/hifzPages';
 import { startNativeHifzSpeech, nativeSharedRecordingAvailable, finishNativeHifzRecording } from '@/lib/hifzNativeSpeech';
+import { useHafsVerseThemes } from '@/hooks/useHafsVerseThemes';
+import { getThemeById } from '@/data/quranThemes';
 import { RecitationDetector } from '@/components/RecitationDetector';
 import { useAppLang } from '@/lib/i18n';
 import { Switch } from '@/components/ui/switch';
@@ -265,6 +267,7 @@ const HifzControl = () => {
     startWeb();
   };
 
+  const verseThemes = useHafsVerseThemes(true);
   const startRef = useRef(start);
   startRef.current = start;
   // After an audio detection, open the page and continue tracking automatically (detector mic released first).
@@ -368,12 +371,19 @@ const HifzControl = () => {
   const revealed = (i: number) => finished || status[i] !== 'pending';
   const errors = words.map((w, i) => ({ w, s: status[i] })).filter((x) => finished && (x.s === 'missed' || x.s === 'wrong'));
 
+  // Thematic pastel appears progressively on recited words (documented passages only).
+  const themeBg = (w: Word) => {
+    const id = verseThemes?.[`${w.surah}:${w.verse}`];
+    const theme = id ? getThemeById(id) : undefined;
+    return theme ? `hsl(${theme.bgHsl} / 0.75)` : undefined;
+  };
   const renderWord = (w: Word, i: number) => (
     <span key={i} className="inline">
       <Button variant="ghost"
         type="button"
         onClick={() => finished && setSelected(i)}
         className={cn('hifz-word transition-opacity duration-300', !revealed(i) && 'hifz-pending', finished && STATUS_CLASS[status[i]])}
+        style={revealed(i) ? { backgroundColor: themeBg(w), borderRadius: 0 } : undefined}
         aria-label={revealed(i) ? w.text : 'mot masqué'}
         dangerouslySetInnerHTML={{ __html: w.html }}
       />
