@@ -27,6 +27,9 @@ import { RecitationDetector } from '@/components/RecitationDetector';
 import { useAppLang } from '@/lib/i18n';
 import { Switch } from '@/components/ui/switch';
 import { getHifzBest, putHifzBest, deleteHifzBestAudio, isBetterAttempt, type HifzBest } from '@/lib/hifzBest';
+import { isAppleTouchDevice } from '@/lib/appleDevice';
+import { hifzInputMode, shouldReleaseRecordingForTracking } from '@/lib/hifzInputMode';
+import { DictationField } from '@/components/DictationField';
 
 interface Word extends HifzPageWord { html: string }
 
@@ -83,7 +86,11 @@ const HifzControl = () => {
     || (typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent));
   // Inside the APK the WebView may expose a recognizer that never delivers words: fall back to the native bridge.
   const capacitorAndroid = Capacitor.getPlatform() === 'android';
-  const speechAvailable = capacitorAndroid || !!SpeechRecognitionCtor;
+  const appleTouch = isAppleTouchDevice();
+  // iPhone / iPad Safari exposes no speech engine: the keyboard dictation microphone feeds the same matcher.
+  const inputMode = hifzInputMode({ speechRecognition: !!SpeechRecognitionCtor, capacitorAndroid, appleTouch });
+  const speechAvailable = inputMode !== 'none';
+  const dictationMode = inputMode === 'dictation';
   const nativeStopRef = useRef<(() => Promise<void>) | null>(null);
   const sessionRef = useRef(0);
   const [starting, setStarting] = useState(false);
@@ -109,7 +116,8 @@ const HifzControl = () => {
   // Recording stays user-selectable everywhere; on Android it is opt-in because a parallel recorder can silence recognition.
   const [recordAudio, setRecordAudio] = useState(() => {
     const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('hifz-record-audio') : null;
-    return saved === null ? !androidDevice : saved === '1';
+    // On iPhone the keyboard dictation needs the microphone too, so recording stays opt-in there.
+    return saved === null ? (!androidDevice && !dictationMode) : saved === '1';
   });
   const toggleRecordAudio = (v: boolean) => { setRecordAudio(v); try { localStorage.setItem('hifz-record-audio', v ? '1' : '0'); } catch { /* ignore */ } };
   const clearAudio = useCallback(() => {
@@ -228,6 +236,12 @@ const HifzControl = () => {
 
   const stop = useCallback(() => {
     clearTimeout(fallbackTimerRef.current);
+    if (dictationMode) {
+      setListening(false);
+      if (transcript.trim()) setFinished(true);
+      else setSpeechError(L('Aucun mot dicté : le résultat n’est pas évalué. Appuyez sur le micro du clavier puis récitez.','لم يُمْلَ أي كلمة: لم يقيَّم الاختبار. اضغط ميكروفون لوحة المفاتيح ثم اتلُ.','No dictated word: the result is not scored. Tap the keyboard microphone and recite.'));
+      return;
+    }
     wantRef.current = false;
     sessionRef.current += 1;
     void nativeStopRef.current?.().catch(() => undefined);
@@ -251,11 +265,13 @@ const HifzControl = () => {
     setListening(false);
     if (transcript.trim()) setFinished(true);
     else { setFinished(false); setSpeechError(L('Aucun mot reconnu : le résultat n’est pas évalué. Vérifiez l’autorisation du microphone et le moteur vocal arabe.','لم تُتعرَّف أي كلمة: لم يُقيَّم الاختبار. تحقق من إذن الميكروفون ومحرك التعرف العربي.','No word recognized: the result is not scored. Check the microphone permission and the Arabic speech engine.') + (androidDevice && mediaRef.current ? ' ' + L('Sur Android, désactivez « Enregistrer ma récitation » pour libérer le microphone.','على أندرويد، أوقف «تسجيل تلاوتي» لتحرير الميكروفون.','On Android, turn off “Record my recitation” to free the microphone.') : '')); }
-  }, [stopAudioCapture, transcript]);
+  }, [stopAudioCapture, transcript, dictationMode]);
 
   const start = async () => {
     if (!speechAvailable || starting || recordingTail || !words.length) return;
     reset();
+    // iPhone / iPad: the keyboard dictation field below takes the recitation.
+    if (dictationMode) { setListening(true); return; }
     if (nativeAndroid) {
       await startNative(recordAudio);
       return;
@@ -350,6 +366,20 @@ const HifzControl = () => {
     setListening(true);
     // No word after a few seconds inside the APK: the WebView recognizer is silent, use Android's own service.
     if (capacitorAndroid) fallbackTimerRef.current = setTimeout(switchToNative, 6000);
+    // Android browser: the recorder keeps the microphone, so an engine that hears nothing means the
+    // recorder has to be released before the words can be followed again.
+    if (shouldReleaseRecordingForTracking({ capacitorAndroid, androidBrowser: androidDevice, recordAudio, heard: false })) {
+      fallbackTimerRef.current = setTimeout(() => {
+        if (heard || !wantRef.current || recRef.current !== rec) return;
+        stopAudioCapture(false);
+        toggleRecordAudio(false);
+        recRef.current = null;
+        rec.onend = null; rec.onerror = null; rec.onresult = null;
+        try { rec.abort(); } catch { /* ignore */ }
+        setSpeechError(L('L’enregistrement a été coupé pour libérer le microphone : le suivi des mots reprend. Pour enregistrer et suivre à la fois, utilisez l’application APK.','قطع التسجيل لتحرير الميكروفون: يستأنف تتبُّع الكلمات. وللتسجيل والتتبُّع معًا استعمل تطبيق APK.','Recording was cut to free the microphone: word tracking resumes. To record and follow at once, use the APK.'));
+        setTimeout(() => { if (wantRef.current) startWeb(); }, 600);
+      }, 4500);
+    }
   };
 
   useEffect(() => {
@@ -473,6 +503,12 @@ const HifzControl = () => {
           <p className="rounded-md bg-destructive/10 p-3 text-sm">La reconnaissance vocale n'est pas disponible sur cet appareil. Utilisez Chrome sur Android ou ordinateur.</p>
         )}
         {speechError && <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm">{speechError}</p>}
+        {dictationMode && (
+          <div className="rounded-lg border border-border bg-card p-3">
+            <p className="mb-2 text-sm font-semibold">{L('Saisie par diction (iPhone / iPad)','الإدخال بالإملاء (آيفون / آيباد)','Dictation input (iPhone / iPad)')}</p>
+            <DictationField value={transcript} onChange={setTranscript} autoFocus={listening} />
+          </div>
+        )}
         {androidDevice && listening && recordAudio && <p role="status" className="text-xs text-muted-foreground">{L('Enregistrement en cours : si les mots n’apparaissent pas, arrêtez et désactivez l’enregistrement.','التسجيل جارٍ: إن لم تظهر الكلمات فأوقف التسجيل.','Recording: if words do not appear, stop and turn recording off.')}</p>}
 
         {finished && (
@@ -489,6 +525,7 @@ const HifzControl = () => {
             <div>
               <p className="text-sm font-semibold">{L('Enregistrer ma récitation pour la réécouter','تسجيل تلاوتي للاستماع إليها','Record my recitation to listen back')}</p>
               {androidDevice && <p className="text-xs text-muted-foreground">{L('Sur Android, l’enregistrement peut gêner le suivi des mots.','على أندرويد قد يعيق التسجيل تتبع الكلمات.','On Android, recording may interfere with word tracking.')}</p>}
+              {dictationMode && <p className="text-xs text-muted-foreground">{L('Sur iPhone, la diction utilise le micro du clavier : désactivez l’enregistrement si les mots n’apparaissent pas.','على الآيفون يستخدم الإملاء ميكروفون لوحة المفاتيح: أوقف التسجيل إن لم تظهر الكلمات.','On iPhone, dictation uses the keyboard microphone: turn recording off if words do not appear.')}</p>}
             </div>
             <Switch checked={recordAudio} onCheckedChange={toggleRecordAudio} aria-label={L('Enregistrer ma récitation','تسجيل تلاوتي','Record my recitation')} />
           </div>

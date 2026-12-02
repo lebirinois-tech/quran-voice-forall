@@ -6,6 +6,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { loadHifzCorpus } from '@/lib/hifzPlan';
 import { buildRecitationIndex, detectRecitation, type RecitationIndex } from '@/lib/recitationDetection';
 import { startNativeHifzSpeech } from '@/lib/hifzNativeSpeech';
+import { isAppleTouchDevice } from '@/lib/appleDevice';
+import { DictationField } from '@/components/DictationField';
 import type { SearchVerse } from '@/lib/quranSearch';
 import { surahs } from '@/data/surahs';
 import { useAppLang } from '@/lib/i18n';
@@ -29,9 +31,27 @@ export function RecitationDetector({ onDetected, onBeforeListen, disabled, compa
   const index = useRef<RecitationIndex | null>(null);
   const callback = useRef(onDetected);
   callback.current = onDetected;
+  const apk = Capacitor.getPlatform() === 'android';
+  const hasSpeechEngine = typeof window !== 'undefined' && !!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
+  // iPhone / iPad Safari exposes no speech engine: the keyboard dictation microphone is used instead.
+  const dictationMode = !hasSpeechEngine && !apk && isAppleTouchDevice();
   const stop = () => { session.current++; cleanup.current?.(); cleanup.current = null; setListening(false); };
   useEffect(() => () => { session.current++; cleanup.current?.(); }, []);
   const choose = (location: SearchVerse) => { stop(); setOpen(false); callback.current(location); };
+  // The spelling index must exist before the first dictated word, so build it as soon as the dialog opens.
+  useEffect(() => {
+    if (!dictationMode || index.current) return;
+    let alive = true;
+    void loadHifzCorpus().then(buildRecitationIndex).then(i => { if (alive) index.current = i; }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [dictationMode]);
+  const onDictated = (value: string) => {
+    setText(value);
+    if (!index.current) return;
+    const found = detectRecitation(index.current, value);
+    setMatches(found);
+    if (found.length === 1) choose(found[0]);
+  };
   const start = async () => {
     stop(); onBeforeListen?.();
     setText(''); setError(''); setMatches([]); setListening(true);
@@ -48,7 +68,6 @@ export function RecitationDetector({ onDetected, onBeforeListen, disabled, compa
       };
       const fail = (message: string) => { if (session.current !== id) return; stop(); setError(message); };
       const Ctor = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      const apk = Capacitor.getPlatform() === 'android';
       const startNative = async () => {
         try {
           const nativeStop = await startNativeHifzSpeech(receive, fail);
@@ -57,7 +76,11 @@ export function RecitationDetector({ onDetected, onBeforeListen, disabled, compa
         } catch (e) { fail(e instanceof Error ? e.message : L('Impossible de démarrer l’écoute.','تعذر بدء الاستماع.','Could not start listening.')); }
       };
       if (!Ctor) {
-        if (!apk) { fail(L('La reconnaissance vocale n’est pas disponible sur cet appareil.','التعرف الصوتي غير متاح على هذا الجهاز.','Speech recognition is not available on this device.')); return; }
+        if (!apk) {
+          // iPhone / iPad: the dictation field below takes the recitation instead.
+          if (dictationMode) { stop(); return; }
+          fail(L('La reconnaissance vocale n’est pas disponible sur cet appareil.','التعرف الصوتي غير متاح على هذا الجهاز.','Speech recognition is not available on this device.')); return;
+        }
         await startNative();
         return;
       }
@@ -103,10 +126,11 @@ export function RecitationDetector({ onDetected, onBeforeListen, disabled, compa
       <DialogContent className="max-h-[85dvh] w-[calc(100%-1.5rem)] overflow-y-auto">
         <DialogHeader><DialogTitle>{L('Recherche audio','البحث الصوتي','Audio search')}</DialogTitle><DialogDescription>{listening ? L('Écoute en cours…','جارٍ الاستماع…','Listening…') : L('Récitez un passage','اتلُ مقطعًا','Recite a passage')}</DialogDescription></DialogHeader>
         {text && <p dir="rtl" lang="ar" className="break-words font-amiri text-xl">{text}</p>}
+        {dictationMode && <DictationField value={text} onChange={onDictated} autoFocus rows={4} />}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {matches.length > 1 && <div className="space-y-2"><p className="text-sm text-muted-foreground">{L('Passage présent à plusieurs endroits','المقطع موجود في عدة مواضع','Passage found in several places')}</p>{matches.map(location => <Button key={`${location.surah}:${location.verse}`} variant="outline" className="h-auto w-full justify-start whitespace-normal text-left" onClick={() => choose(location)}>{surahs.find(s => s.number === location.surah)?.name} · {L('verset','آية','verse')} {location.verse} · {L('page','صفحة','page')} {location.page}</Button>)}</div>}
         {error && <p className="text-xs text-muted-foreground">{L('Hors ligne : un moteur vocal arabe installé sur l’appareil est nécessaire.','دون إنترنت: يلزم محرك صوت عربي مثبت على الجهاز.','Offline: an Arabic speech engine installed on the device is required.')}</p>}
-        <Button onClick={listening ? stop : start} className="gap-2">{listening ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}{listening ? L('Arrêter','إيقاف','Stop') : L('Écouter','استماع','Listen')}</Button>
+        {!dictationMode && <Button onClick={listening ? stop : start} className="gap-2">{listening ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}{listening ? L('Arrêter','إيقاف','Stop') : L('Écouter','استماع','Listen')}</Button>}
       </DialogContent>
     </Dialog>
   </>;
