@@ -1,1 +1,2 @@
 - Hifz recording is a persisted toggle, opt-in on Android (parallel capture can silence recognition), so Keep/Delete stays reachable.
+- iPhone and iPad Safari expose no speech engine: memorization and audio search fall back to keyboard dictation (DictationField), never a claim that recognition is unavailable.

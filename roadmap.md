@@ -6,4 +6,6 @@
 - [x] Préférence vocale hors ligne Android ; dépend toujours d’un moteur arabe local compatible.
 - [x] Suite de tests et contrôle de sécurité effectués ; historique du premier score et pages exactes conservés.
 - [x] Corrections sauvegardées ; 116 tests réussis et validation sans erreur ; publication web demandée le 1 décembre 2026, APK automatique après envoi du code.
-- [ ] Essai du microphone intégré/USB sur Android réel et validation de l’APK généré : matériel physique non disponible ici.
+- [x] APK validé par l'utilisateur sur téléphone : mémorisation avec enregistrement fonctionne.
+- [ ] Essai du navigateur Android après publication : le micro se libère tout seul si l'enregistrement bloque le suivi.
+- [ ] iPhone : diction clavier à essayer sur un vrai appareil.
