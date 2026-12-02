@@ -423,6 +423,9 @@
 .hifz-word { display: inline-block; padding: 0; margin: 0; height: auto; min-height: 0; font: inherit; line-height: inherit; border-radius: 2px; vertical-align: baseline; }
 .hifz-end { font-family: sans-serif; font-size: 0.7em; -webkit-text-stroke: 0; }
 .hifz-mushaf-lines .hifz-word { flex-shrink: 0; }
+/* Continuous thematic band as in the reading Mushaf: no gaps between coloured words, full line height. */
+.hifz-mushaf-words, .hifz-mushaf-words[data-short="true"] { gap: 0; }
+.hifz-mushaf-words > .hifz-word-run { flex: 1 1 auto; align-self: stretch; display: inline-flex; align-items: center; justify-content: center; padding-inline: 0.09em; }
 /* Hidden words keep a faint dotted guide so the page layout and progress stay visible. */
 .hifz-word.hifz-pending, .hifz-word.hifz-pending * { color: transparent !important; -webkit-text-stroke: 0 !important; text-shadow: none !important; }
 .hifz-word.hifz-pending { border-bottom: 1px dotted hsl(var(--muted-foreground) / 0.45); border-radius: 0; }

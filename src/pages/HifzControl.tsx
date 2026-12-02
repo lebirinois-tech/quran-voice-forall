@@ -22,7 +22,7 @@ import { HifzMushafPage } from '@/components/HifzMushafPage';
 import { activeHifzGroup } from '@/lib/hifzPages';
 import { startNativeHifzSpeech, nativeSharedRecordingAvailable, finishNativeHifzRecording } from '@/lib/hifzNativeSpeech';
 import { useHafsVerseThemes } from '@/hooks/useHafsVerseThemes';
-import { getThemeById } from '@/data/quranThemes';
+import { getPrimaryThemeForVerse, getThemeById } from '@/data/quranThemes';
 import { RecitationDetector } from '@/components/RecitationDetector';
 import { useAppLang } from '@/lib/i18n';
 import { Switch } from '@/components/ui/switch';
@@ -374,16 +374,16 @@ const HifzControl = () => {
   // Thematic pastel appears progressively on recited words (documented passages only).
   const themeBg = (w: Word) => {
     const id = verseThemes?.[`${w.surah}:${w.verse}`];
-    const theme = id ? getThemeById(id) : undefined;
-    return theme ? `hsl(${theme.bgHsl} / 0.75)` : undefined;
+    // Same theme resolution and paper opacity as the reading Mushaf.
+    const theme = id ? getThemeById(id) ?? null : getPrimaryThemeForVerse(w.surah, w.verse).theme;
+    return theme ? `hsl(${theme.bgHsl} / 0.7)` : undefined;
   };
   const renderWord = (w: Word, i: number) => (
-    <span key={i} className="inline">
+    <span key={i} className="hifz-word-run inline" style={revealed(i) ? { backgroundColor: themeBg(w) } : undefined}>
       <Button variant="ghost"
         type="button"
         onClick={() => finished && setSelected(i)}
         className={cn('hifz-word transition-opacity duration-300', !revealed(i) && 'hifz-pending', finished && STATUS_CLASS[status[i]])}
-        style={revealed(i) ? { backgroundColor: themeBg(w), borderRadius: 0 } : undefined}
         aria-label={revealed(i) ? w.text : 'mot masqué'}
         dangerouslySetInnerHTML={{ __html: w.html }}
       />
