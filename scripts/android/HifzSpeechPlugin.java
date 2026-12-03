@@ -181,7 +181,8 @@ public class HifzSpeechPlugin extends Plugin {
                 intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
                 intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SA");
                 intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-                if (preferOffline) intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+                // A shared audio stream is only accepted by the on-device recognizer (as when it worked on Android 13+).
+                if (preferOffline || readSide != null) intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
                 intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
                 if (readSide != null) {
                     intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, readSide);

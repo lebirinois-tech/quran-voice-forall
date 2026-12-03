@@ -24,7 +24,8 @@ export async function startNativeHifzSpeech(
   let emptySessions = 0;
   let transientErrors = 0;
   // Online recognition first (works on every phone); offline only when the network is gone.
-  const startOptions = { ...options, preferOffline: typeof navigator !== 'undefined' && navigator.onLine === false };
+  const startOptions = { ...options, preferOffline: !!options.record || (typeof navigator !== 'undefined' && navigator.onLine === false) };
+  // Recording shares one capture that only on-device recognition accepts, so it stays offline.
   let timer: ReturnType<typeof setTimeout> | undefined;
   let listener: PluginListenerHandle | undefined;
   const stop = async () => {
@@ -48,7 +49,7 @@ export async function startNativeHifzSpeech(
     if (event.error !== undefined) {
       if ((event.error === 6 || event.error === 7) && ++emptySessions < 3) { restart(); return; }
       // Offline language pack missing: retry online.
-      if ((event.error === 12 || event.error === 13) && startOptions.preferOffline) { startOptions.preferOffline = false; restart(); return; }
+      if ((event.error === 12 || event.error === 13) && startOptions.preferOffline && !options.record) { startOptions.preferOffline = false; restart(); return; }
       // Busy/client/network/server hiccups are transient on phones: retry a few times.
       if ([1, 2, 4, 5, 8, 11].includes(event.error) && ++transientErrors < 4) {
         if ((event.error === 1 || event.error === 2) && !startOptions.preferOffline) startOptions.preferOffline = true;
