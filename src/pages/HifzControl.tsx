@@ -114,11 +114,14 @@ const HifzControl = () => {
   const lang = useAppLang();
   const L = (fr: string, ar: string, en: string) => lang === 'ar' ? ar : lang === 'en' ? en : fr;
   // Recording stays user-selectable everywhere; on Android it is opt-in because a parallel recorder can silence recognition.
-  const [recordAudio, setRecordAudio] = useState(() => {
+  // Android browser/PWA cannot record and recognize at once: recording is only offered in the APK there.
+  const androidBrowser = androidDevice && !capacitorAndroid;
+  const [recordAudioPref, setRecordAudio] = useState(() => {
     const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('hifz-record-audio') : null;
     // On iPhone the keyboard dictation needs the microphone too, so recording stays opt-in there.
-    return saved === null ? (!androidDevice && !dictationMode) : saved === '1';
+    return saved === null ? (capacitorAndroid || (!androidDevice && !dictationMode)) : saved === '1';
   });
+  const recordAudio = recordAudioPref && !androidBrowser;
   const recordAudioRef = useRef(recordAudio);
   recordAudioRef.current = recordAudio;
   const toggleRecordAudio = (v: boolean) => { recordAudioRef.current = v; setRecordAudio(v); try { localStorage.setItem('hifz-record-audio', v ? '1' : '0'); } catch { /* ignore */ } };
@@ -272,6 +275,7 @@ const HifzControl = () => {
   const start = async () => {
     if (!speechAvailable || starting || recordingTail || !words.length) return;
     reset();
+    setSpeechError('');
     // iPhone / iPad: the keyboard dictation field below takes the recitation.
     if (dictationMode) { setListening(true); return; }
     if (nativeAndroid) {
@@ -450,7 +454,7 @@ const HifzControl = () => {
 
   return (
     <div className="min-h-screen bg-background pb-32">
-      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-background/95 px-3 py-2">
+      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-background px-3 py-2">
         <Button asChild variant="ghost" size="icon"><Link to="/index" aria-label="Retour"><ArrowLeft /></Link></Button>
         <h1 className="text-base font-semibold">{L('Mémorisation','الحفظ والمراجعة','Memorization')}</h1>
       </header>
@@ -516,7 +520,7 @@ const HifzControl = () => {
             <DictationField value={transcript} onChange={setTranscript} autoFocus={listening} />
           </div>
         )}
-        {androidDevice && listening && recordAudio && <p role="status" className="text-xs text-muted-foreground">{L('Enregistrement en cours : si les mots n’apparaissent pas, arrêtez et désactivez l’enregistrement.','التسجيل جارٍ: إن لم تظهر الكلمات فأوقف التسجيل.','Recording: if words do not appear, stop and turn recording off.')}</p>}
+        {androidBrowser && listening && recordAudio && <p role="status" className="text-xs text-muted-foreground">{L('Enregistrement en cours : si les mots n’apparaissent pas, arrêtez et désactivez l’enregistrement.','التسجيل جارٍ: إن لم تظهر الكلمات فأوقف التسجيل.','Recording: if words do not appear, stop and turn recording off.')}</p>}
 
         {finished && (
           <div className="rounded-lg border border-border bg-card p-4 text-center">
@@ -527,11 +531,13 @@ const HifzControl = () => {
           </div>
         )}
 
-        {!listening && !starting && (
+        {!listening && !starting && androidBrowser && (
+          <p className="rounded-lg border border-border bg-card p-3 text-xs text-muted-foreground">{L('Dans le navigateur Android, seul le suivi des mots est disponible. Pour enregistrer en même temps et travailler hors ligne, ouvrez l’application APK installée.','في متصفح أندرويد يتاح تتبع الكلمات فقط. للتسجيل معًا والعمل دون اتصال افتح تطبيق APK المثبت.','In the Android browser only word tracking is available. To record at the same time and work offline, open the installed APK.')}</p>
+        )}
+        {!listening && !starting && !androidBrowser && (
           <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-3">
             <div>
               <p className="text-sm font-semibold">{L('Enregistrer ma récitation pour la réécouter','تسجيل تلاوتي للاستماع إليها','Record my recitation to listen back')}</p>
-              {androidDevice && <p className="text-xs text-muted-foreground">{L('Sur Android, l’enregistrement peut gêner le suivi des mots.','على أندرويد قد يعيق التسجيل تتبع الكلمات.','On Android, recording may interfere with word tracking.')}</p>}
               {dictationMode && <p className="text-xs text-muted-foreground">{L('Sur iPhone, la diction utilise le micro du clavier : désactivez l’enregistrement si les mots n’apparaissent pas.','على الآيفون يستخدم الإملاء ميكروفون لوحة المفاتيح: أوقف التسجيل إن لم تظهر الكلمات.','On iPhone, dictation uses the keyboard microphone: turn recording off if words do not appear.')}</p>}
             </div>
             <Switch checked={recordAudio} onCheckedChange={toggleRecordAudio} aria-label={L('Enregistrer ma récitation','تسجيل تلاوتي','Record my recitation')} />
