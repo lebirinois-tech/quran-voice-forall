@@ -7,5 +7,7 @@
 - [x] Suite de tests et contrôle de sécurité effectués ; historique du premier score et pages exactes conservés.
 - [x] Corrections sauvegardées ; 116 tests réussis et validation sans erreur ; publication web demandée le 1 décembre 2026, APK automatique après envoi du code.
 - [x] APK validé par l'utilisateur sur téléphone : mémorisation avec enregistrement fonctionne.
+- [x] Icône Mémorisation : ouverture directe sans retour à l'accueil (3 déc.).
+- [x] APK : si l'arabe hors ligne manque, le suivi continue avec le micro du téléphone (3 déc.).
 - [ ] Essai du navigateur Android après publication : le micro se libère tout seul si l'enregistrement bloque le suivi.
 - [ ] iPhone : diction clavier à essayer sur un vrai appareil.

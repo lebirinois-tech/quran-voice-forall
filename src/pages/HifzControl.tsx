@@ -119,7 +119,9 @@ const HifzControl = () => {
     // On iPhone the keyboard dictation needs the microphone too, so recording stays opt-in there.
     return saved === null ? (!androidDevice && !dictationMode) : saved === '1';
   });
-  const toggleRecordAudio = (v: boolean) => { setRecordAudio(v); try { localStorage.setItem('hifz-record-audio', v ? '1' : '0'); } catch { /* ignore */ } };
+  const recordAudioRef = useRef(recordAudio);
+  recordAudioRef.current = recordAudio;
+  const toggleRecordAudio = (v: boolean) => { recordAudioRef.current = v; setRecordAudio(v); try { localStorage.setItem('hifz-record-audio', v ? '1' : '0'); } catch { /* ignore */ } };
   const clearAudio = useCallback(() => {
     if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
     audioUrlRef.current = null; setAudioUrl(null); audioBlobRef.current = null;
@@ -308,7 +310,12 @@ const HifzControl = () => {
           wantRef.current = false;
           setListening(false);
           setSpeechError(message);
-        }, undefined, { record });
+        }, undefined, { record, onRecordingDropped: () => {
+          if (sessionRef.current !== session) return;
+          setSpeechError(L('Le suivi des mots continue avec le micro du téléphone ; l’enregistrement garde le début. Pour enregistrer et suivre en entier, surtout hors ligne, téléchargez l’arabe dans Paramètres Android › Google › Reconnaissance vocale › Langues hors ligne.',
+            'يستمر تتبع الكلمات بميكروفون الهاتف، ويحتفظ التسجيل بالبداية. للتسجيل والتتبع كاملين، خاصة دون إنترنت، نزّل العربية من إعدادات أندرويد › Google › التعرف على الكلام › اللغات دون اتصال.',
+            'Word tracking continues with the phone microphone; the recording keeps the beginning. To record and follow fully, especially offline, download Arabic in Android Settings › Google › Speech recognition › Offline languages.'));
+        } });
         if (record) nativeRecordRef.current = true;
         if (sessionRef.current !== session) { await stopNative(); return; }
         nativeStopRef.current = stopNative;
@@ -362,13 +369,13 @@ const HifzControl = () => {
     recRef.current = rec;
     wantRef.current = true;
     try { rec.start(); } catch { wantRef.current = false; setSpeechError('Le microphone n’a pas pu démarrer. Réessayez.'); return; }
-    if (recordAudio) void startAudioCapture();
+    if (recordAudioRef.current) void startAudioCapture();
     setListening(true);
     // No word after a few seconds inside the APK: the WebView recognizer is silent, use Android's own service.
     if (capacitorAndroid) fallbackTimerRef.current = setTimeout(switchToNative, 6000);
     // Android browser: the recorder keeps the microphone, so an engine that hears nothing means the
     // recorder has to be released before the words can be followed again.
-    if (shouldReleaseRecordingForTracking({ capacitorAndroid, androidBrowser: androidDevice, recordAudio, heard: false })) {
+    if (shouldReleaseRecordingForTracking({ capacitorAndroid, androidBrowser: androidDevice, recordAudio: recordAudioRef.current, heard: false })) {
       fallbackTimerRef.current = setTimeout(() => {
         if (heard || !wantRef.current || recRef.current !== rec) return;
         stopAudioCapture(false);

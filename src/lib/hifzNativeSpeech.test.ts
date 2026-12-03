@@ -69,4 +69,32 @@ describe('Reconnaissance vocale Android', () => {
     expect(f.bridge.start).toHaveBeenCalledTimes(3);
     expect(onError).toHaveBeenCalledWith(expect.stringContaining('Aucune voix détectée'));
   });
+  it('garde le suivi des mots si la reconnaissance arabe locale manque pendant l’enregistrement', async () => {
+    vi.useFakeTimers();
+    const f = fakeBridge(), onError = vi.fn(), onRecordingDropped = vi.fn();
+    await startNativeHifzSpeech(vi.fn(), onError, f.bridge, { record: true, onRecordingDropped });
+    expect(f.bridge.start).toHaveBeenLastCalledWith(expect.objectContaining({ record: true, preferOffline: true }));
+    f.emit({ error: 13 });
+    await vi.advanceTimersByTimeAsync(400);
+    expect(onRecordingDropped).toHaveBeenCalledTimes(1);
+    expect(onError).not.toHaveBeenCalled();
+    expect(f.bridge.start).toHaveBeenLastCalledWith(expect.objectContaining({ record: false }));
+  });
+  it('libère le micro partagé si aucun mot n’arrive pendant l’enregistrement', async () => {
+    vi.useFakeTimers();
+    const f = fakeBridge(), onRecordingDropped = vi.fn();
+    await startNativeHifzSpeech(vi.fn(), vi.fn(), f.bridge, { record: true, onRecordingDropped, silenceMs: 1000 });
+    await vi.advanceTimersByTimeAsync(1400);
+    expect(onRecordingDropped).toHaveBeenCalledTimes(1);
+    expect(f.bridge.start).toHaveBeenLastCalledWith(expect.objectContaining({ record: false }));
+  });
+  it('conserve l’enregistrement partagé dès que des mots sont reconnus', async () => {
+    vi.useFakeTimers();
+    const f = fakeBridge(), onRecordingDropped = vi.fn();
+    await startNativeHifzSpeech(vi.fn(), vi.fn(), f.bridge, { record: true, onRecordingDropped, silenceMs: 1000 });
+    f.emit({ text: 'بسم الله' });
+    await vi.advanceTimersByTimeAsync(2000);
+    f.emit({ error: 13 });
+    expect(onRecordingDropped).not.toHaveBeenCalled();
+  });
 });

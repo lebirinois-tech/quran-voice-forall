@@ -14,7 +14,7 @@ export async function startNativeHifzSpeech(
   onText: (text: string) => void,
   onError: (message: string) => void,
   native: HifzSpeechBridge = bridge,
-  options: { record?: boolean } = {},
+  options: { record?: boolean; onRecordingDropped?: () => void; silenceMs?: number } = {},
 ): Promise<() => Promise<void>> {
   if (!(await native.available()).available) {
     throw new Error('Le service de reconnaissance vocale Android est absent sur cette console. Activez ou installez un service vocal compatible avec l’arabe.');
@@ -24,13 +24,28 @@ export async function startNativeHifzSpeech(
   let emptySessions = 0;
   let transientErrors = 0;
   // Online recognition first (works on every phone); offline only when the network is gone.
-  const startOptions = { ...options, preferOffline: !!options.record || (typeof navigator !== 'undefined' && navigator.onLine === false) };
+  const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+  const startOptions = { record: !!options.record, preferOffline: !!options.record || isOffline() };
   // Recording shares one capture that only on-device recognition accepts, so it stays offline.
   let timer: ReturnType<typeof setTimeout> | undefined;
   let listener: PluginListenerHandle | undefined;
+  let heard = false;
+  let silenceTimer: ReturnType<typeof setTimeout> | undefined;
+  // The shared capture needs the on-device Arabic model; when it is missing or stays silent,
+  // keep the word tracking alive with Android's own microphone (recording keeps what was captured).
+  const dropRecording = () => {
+    if (!startOptions.record || heard || stopped) return false;
+    clearTimeout(silenceTimer);
+    startOptions.record = false;
+    startOptions.preferOffline = isOffline();
+    emptySessions = 0; transientErrors = 0;
+    options.onRecordingDropped?.();
+    restart();
+    return true;
+  };
   const stop = async () => {
     stopped = true;
-    clearTimeout(timer);
+    clearTimeout(timer); clearTimeout(silenceTimer);
     await listener?.remove();
     await native.stop();
   };
@@ -47,9 +62,15 @@ export async function startNativeHifzSpeech(
   listener = await native.addListener('result', event => {
     if (stopped) return;
     if (event.error !== undefined) {
+      if (startOptions.record && !heard && [3, 5, 10, 12, 13].includes(event.error) && dropRecording()) return;
       if ((event.error === 6 || event.error === 7) && ++emptySessions < 3) { restart(); return; }
-      // Offline language pack missing: retry online.
-      if ((event.error === 12 || event.error === 13) && startOptions.preferOffline && !options.record) { startOptions.preferOffline = false; restart(); return; }
+      if ((event.error === 6 || event.error === 7) && dropRecording()) return;
+      // Offline language pack missing: retry online when the network allows it.
+      if ((event.error === 12 || event.error === 13) && startOptions.preferOffline && !isOffline()) { startOptions.preferOffline = false; restart(); return; }
+      if (event.error === 12 || event.error === 13) {
+        fail('La reconnaissance arabe hors ligne n’est pas installée sur ce téléphone. Connectez-vous une fois à Internet, puis dans Paramètres Android › Google › Reconnaissance vocale (ou « Langues hors ligne »), téléchargez l’arabe.');
+        return;
+      }
       // Busy/client/network/server hiccups are transient on phones: retry a few times.
       if ([1, 2, 4, 5, 8, 11].includes(event.error) && ++transientErrors < 4) {
         if ((event.error === 1 || event.error === 2) && !startOptions.preferOffline) startOptions.preferOffline = true;
@@ -61,7 +82,7 @@ export async function startNativeHifzSpeech(
       return;
     }
     const text = event.text?.trim() ?? '';
-    if (text) { emptySessions = 0; transientErrors = 0; onText([committed, text].filter(Boolean).join(' ')); }
+    if (text) { heard = true; clearTimeout(silenceTimer); emptySessions = 0; transientErrors = 0; onText([committed, text].filter(Boolean).join(' ')); }
     if (event.final) {
       committed = [committed, text].filter(Boolean).join(' ');
       restart();
@@ -69,6 +90,7 @@ export async function startNativeHifzSpeech(
   });
   try { await native.start(startOptions); }
   catch (error) { await stop(); throw error; }
+  if (startOptions.record) silenceTimer = setTimeout(() => { dropRecording(); }, options.silenceMs ?? 9000);
   return stop;
 }
 

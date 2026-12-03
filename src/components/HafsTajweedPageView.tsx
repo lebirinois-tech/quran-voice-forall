@@ -3,6 +3,7 @@ import { hifzPageLink } from '@/lib/hifzPages';
 import { isVerseSelected, type VerseSelection } from '@/lib/verseSelection';
 import type { QuranLocation } from '@/lib/recitationSession';
 import { useT } from '@/lib/i18n';
+import { useNavigate } from 'react-router-dom';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Play, Pause, SkipBack, SkipForward, BookOpen, FileText, Sparkles, X, Menu, Mic, RotateCcw, Volume2, ListMusic, Repeat, Home, Headphones, Search, GraduationCap } from 'lucide-react';
 import { Button } from './ui/button';
@@ -154,6 +155,7 @@ export const HafsTajweedPageView = ({
   onToggleTwoPage,
 }: HafsTajweedPageViewProps) => {
   const t = useT();
+  const navigate = useNavigate();
   const lang = t.lang;
   const surah = surahs.find((s) => s.number === surahNumber);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -1413,7 +1415,7 @@ export const HafsTajweedPageView = ({
             variant="ghost"
             aria-label="Mémorisation · مراجعة الحفظ"
             title="Mémorisation · مراجعة الحفظ"
-            onClick={() => window.location.assign(hifzPageLink(surahNumber, currentPage))}
+            onClick={() => navigate(hifzPageLink(surahNumber, currentPage))}
             className="h-8 w-8 shrink-0 rounded-full text-primary"
           >
             <GraduationCap className="h-4 w-4" />

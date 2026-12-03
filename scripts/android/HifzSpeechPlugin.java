@@ -145,6 +145,8 @@ public class HifzSpeechPlugin extends Plugin {
             try {
                 destroyRecognizer();
                 ParcelFileDescriptor readSide = null;
+                // Tracking continues without the shared stream: release the capture (its audio is kept).
+                if (!record && capturing) stopCapture();
                 if (record) {
                     try {
                         startCapture();

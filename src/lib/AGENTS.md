@@ -4,3 +4,4 @@
 
 - In the APK on Android 13+, Hifz recording uses one native AudioRecord capture piped to SpeechRecognizer (EXTRA_AUDIO_SOURCE) and returned as WAV; Android allows one microphone consumer, so never add a parallel web recorder there.
 - Native Hifz recording with shared capture always requests on-device (PREFER_OFFLINE) recognition: Android's online recognizer ignores EXTRA_AUDIO_SOURCE, which blanked word tracking while recording.
+- When the shared native capture gets no words (on-device Arabic model missing, error 3/5/10/12/13 or ~9 s of silence), drop the shared stream and keep tracking with Android's own microphone; tracking wins over recording.
