@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { surahs } from '@/data/surahs';
-import { getOfflineTafsir } from '@/lib/offlineTafsir';
+import { getOfflineTafsir, downloadAllTafsirPacks } from '@/lib/offlineTafsir';
 
 const TAFSIR_CACHE_PREFIX = 'quran-tafsir-';
 const TAFSIR_CACHE_STATUS = 'quran-tafsir-cache-status';
@@ -87,18 +87,10 @@ export const useTafsirCache = () => {
     setDownloadingSurah(1);
     setProgress(0);
     try {
-      const samples = await Promise.all([
-        getOfflineTafsir(1, 1, 'ar'),
-        getOfflineTafsir(1, 1, 'fr'),
-        getOfflineTafsir(1, 1, 'en'),
-      ]);
-      if (samples.some((sample) => !sample)) throw new Error('Tafsir intégré incomplet');
+      await navigator.storage?.persist?.();
+      await downloadAllTafsirPacks(setProgress);
       const status = getTafsirCacheStatus();
-      for (let s = 1; s <= 114; s++) {
-        setDownloadingSurah(s);
-        status[s] = true;
-        setProgress(Math.round((s / 114) * 100));
-      }
+      for (let s = 1; s <= 114; s++) status[s] = true;
       localStorage.setItem(TAFSIR_CACHE_STATUS, JSON.stringify(status));
     } finally {
       setIsDownloading(false);

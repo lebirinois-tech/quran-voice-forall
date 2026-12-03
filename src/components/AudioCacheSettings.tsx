@@ -82,6 +82,22 @@ export const AudioCacheSettings = () => {
     }
   };
 
+  const handleDownloadEverything = async () => {
+    try {
+      toast.info(lbl('Téléchargement de tous les packs…', 'تحميل جميع الحزم…', 'Downloading all packs…'));
+      await downloadAllText();
+      await downloadAllTafsir();
+      for (const r of DOWNLOADABLE_RECITERS) {
+        toast.info(`${lbl('Audio', 'الصوت', 'Audio')} — ${t.lang === 'ar' ? RECITERS[r.id].nameAr : RECITERS[r.id].name}`);
+        await downloadAllSurahs(r.id);
+      }
+      refresh((n) => n + 1);
+      toast.success(lbl('Tous les packs sont disponibles hors ligne', 'جميع الحزم متاحة دون اتصال', 'All packs available offline'));
+    } catch {
+      toast.error(lbl('Téléchargement interrompu. Vérifiez la connexion et l’espace libre.', 'توقف التحميل. تحقق من الاتصال والمساحة.', 'Download interrupted. Check connection and free space.'));
+    }
+  };
+
   const handleDownloadSurah = async (surahNum: number) => {
     try {
       if (activeTab === 'audio') {
@@ -123,6 +139,11 @@ export const AudioCacheSettings = () => {
         <Wifi className="h-3.5 w-3.5 text-primary" />
         {t('offlineDownload')}
       </Label>
+
+      <Button size="sm" className="w-full text-xs" onClick={handleDownloadEverything} disabled={isDownloading}>
+        <Download className="h-3.5 w-3.5 mr-1" />
+        {lbl('Tout télécharger : texte, 3 Tafsirs, traductions et tous les audios (~5 Go)', 'تحميل الكل: النص والتفاسير الثلاثة والترجمات وكل التلاوات (~5 جيجا)', 'Download everything: text, 3 Tafsirs, translations and all audio (~5 GB)')}
+      </Button>
 
       {/* Tab selector */}
       <div className="flex gap-1">

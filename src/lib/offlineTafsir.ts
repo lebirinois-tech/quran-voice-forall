@@ -56,8 +56,10 @@ async function loadFile(url: string): Promise<SurahMap | null> {
   if (url in inflight) return inflight[url];
   const p = (async () => {
     try {
-      const res = await fetch(url, { cache: 'force-cache' });
-      if (!res.ok) return null;
+      let res: Response | undefined;
+      try { res = await fetch(url, { cache: 'force-cache' }); } catch { res = undefined; }
+      if ((!res || !res.ok) && typeof caches !== 'undefined') res = (await caches.match(url)) ?? res;
+      if (!res || !res.ok) return null;
       const data = (await res.json()) as SurahMap;
       memCache[url] = data;
       return data;
@@ -89,4 +91,22 @@ export function preloadOfflineTafsir(): void {
   setTimeout(() => { void loadFile(files.ar); }, 1500);
   setTimeout(() => { void loadFile(files.fr); }, 3000);
   setTimeout(() => { void loadFile(files.en); }, 4500);
+}
+
+export const DATA_PACK_CACHE = 'quran-data-packs-v1';
+
+/** Every bundled Tafsir file (all sources, Arabic/French/English). */
+export const ALL_TAFSIR_FILES = Array.from(new Set(Object.values(FILES).flatMap((f) => Object.values(f))));
+
+/** Download every Tafsir pack into persistent Cache Storage so all sources work offline. */
+export async function downloadAllTafsirPacks(onProgress?: (percent: number) => void): Promise<void> {
+  const cache = typeof caches !== 'undefined' ? await caches.open(DATA_PACK_CACHE) : null;
+  for (let i = 0; i < ALL_TAFSIR_FILES.length; i++) {
+    const url = ALL_TAFSIR_FILES[i];
+    const res = await fetch(url, { cache: 'reload' });
+    if (!res.ok) throw new Error(`Tafsir indisponible: ${url}`);
+    if (cache) await cache.put(url, res.clone());
+    memCache[url] = (await res.json()) as SurahMap;
+    onProgress?.(Math.round(((i + 1) / ALL_TAFSIR_FILES.length) * 100));
+  }
 }
