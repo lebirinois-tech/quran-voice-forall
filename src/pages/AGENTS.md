@@ -1,3 +1,3 @@
-- Hifz recording is a persisted toggle, default on in the APK (shared native capture) and unavailable in Android browsers, where recording and recognition cannot share the mic.
+- Hifz recording is a persisted toggle, default on in the APK (shared native capture); in Android browsers the recorder starts only after the first recognized words and stops (keeping its audio) after 5 s without results, because tracking wins over recording.
 - iPhone and iPad Safari expose no speech engine: memorization and audio search fall back to keyboard dictation (DictationField), never a claim that recognition is unavailable.
 - In-app links to /hifz use react-router navigate, never window.location: a full reload from the reader sent Android users back to the home screen.

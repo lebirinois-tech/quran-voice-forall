@@ -17,7 +17,7 @@ const speech = vi.hoisted(() => {
 const plan = vi.hoisted(() => ({ entries: [], ready: true, save: vi.fn(() => true), review: vi.fn(() => true) }));
 vi.mock('@/contexts/HifzPlanContext', () => ({ useHifzPlan: () => plan }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'android' } }));
-vi.mock('@/lib/hifzNativeSpeech', () => ({ startNativeHifzSpeech: vi.fn() }));
+vi.mock('@/lib/hifzNativeSpeech', () => ({ startNativeHifzSpeech: vi.fn(), nativeSharedRecordingAvailable: vi.fn(async () => false), finishNativeHifzRecording: vi.fn(async () => null) }));
 vi.mock('@/components/HifzMushafPage', () => ({ HifzMushafPage: () => null }));
 vi.mock('@/components/HifzPlanDashboard', () => ({ HifzPlanDashboard: () => null }));
 vi.mock('@/components/RecitationDetector', () => ({ RecitationDetector: () => null }));
@@ -31,6 +31,7 @@ import HifzControl from './HifzControl';
 const getUserMedia = vi.fn();
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.setItem('hifz-record-audio', '0');
   Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia } });
   vi.stubGlobal('MediaRecorder', class { static isTypeSupported() { return true; } });
   HTMLElement.prototype.scrollIntoView = vi.fn();
@@ -45,6 +46,7 @@ it('Android uses recognition alone and saves the first 100% result with its revi
   const corpus = JSON.parse(readFileSync('public/data/quran-hafs-fr.json', 'utf8')) as HifzCorpus;
   const transcript = corpus['2'].arabic.filter(v => v.numberInSurah <= 5).map(v => v.text).join(' ');
   const result = Object.assign([{ transcript }], { isFinal: true });
+  await screen.findByRole('button', { name: 'Terminer' });
   act(() => speech.current?.onresult?.({ resultIndex: 0, results: [result] }));
   fireEvent.click(await screen.findByRole('button', { name: 'Enregistrer la révision' }));
   expect(getUserMedia).not.toHaveBeenCalled();
@@ -58,7 +60,7 @@ it('a session with no recognized words cannot save a false zero-percent review',
   const start = screen.getByRole('button', { name: 'Commencer' });
   await waitFor(() => expect(start).toBeEnabled());
   fireEvent.click(start);
-  fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Terminer' }));
   expect(plan.save).not.toHaveBeenCalled();
   expect(plan.review).not.toHaveBeenCalled();
   expect(screen.queryByRole('button', { name: 'Enregistrer la révision' })).toBeNull();

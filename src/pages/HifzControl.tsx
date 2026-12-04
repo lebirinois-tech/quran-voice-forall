@@ -121,7 +121,8 @@ const HifzControl = () => {
     // On iPhone the keyboard dictation needs the microphone too, so recording stays opt-in there.
     return saved === null ? (capacitorAndroid || (!androidDevice && !dictationMode)) : saved === '1';
   });
-  const recordAudio = recordAudioPref && !androidBrowser;
+  // Android browser: recording runs in the background, started once words are followed (see startWeb).
+  const recordAudio = recordAudioPref;
   const recordAudioRef = useRef(recordAudio);
   recordAudioRef.current = recordAudio;
   const toggleRecordAudio = (v: boolean) => { recordAudioRef.current = v; setRecordAudio(v); try { localStorage.setItem('hifz-record-audio', v ? '1' : '0'); } catch { /* ignore */ } };
@@ -349,7 +350,24 @@ const HifzControl = () => {
     rec.lang = 'ar-SA';
     rec.continuous = true;
     rec.interimResults = true;
+    // Android browser: start the background recorder only after the first words are followed, then
+    // stop it (keeping its audio) if the words stop arriving, because tracking wins over recording.
+    const backgroundRecording = androidBrowser && recordAudioRef.current;
+    let lastResult = Date.now();
     rec.onresult = (e: any) => {
+      lastResult = Date.now();
+      if (backgroundRecording && !heard && !mediaRef.current) {
+        void startAudioCapture();
+        const watchdog = setInterval(() => {
+          if (!wantRef.current || recRef.current !== rec || !mediaRef.current) { clearInterval(watchdog); return; }
+          if (Date.now() - lastResult > 5000) {
+            clearInterval(watchdog);
+            stopAudioCapture(false);
+            try { rec.abort(); } catch { /* onend restarts recognition */ }
+            setSpeechError(L('Ce téléphone ne permet pas d’enregistrer en même temps : le suivi des mots continue, la réécoute garde le début.','هذا الهاتف لا يسمح بالتسجيل في الوقت نفسه: يستمر تتبع الكلمات ويحتفظ التسجيل بالبداية.','This phone cannot record at the same time: word tracking continues, the recording keeps the beginning.'));
+          }
+        }, 1000);
+      }
       heard = true; clearTimeout(fallbackTimerRef.current);
       let interim = '';
       for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -373,13 +391,13 @@ const HifzControl = () => {
     recRef.current = rec;
     wantRef.current = true;
     try { rec.start(); } catch { wantRef.current = false; setSpeechError('Le microphone n’a pas pu démarrer. Réessayez.'); return; }
-    if (recordAudioRef.current) void startAudioCapture();
+    if (recordAudioRef.current && !backgroundRecording) void startAudioCapture();
     setListening(true);
     // No word after a few seconds inside the APK: the WebView recognizer is silent, use Android's own service.
     if (capacitorAndroid) fallbackTimerRef.current = setTimeout(switchToNative, 6000);
     // Android browser: the recorder keeps the microphone, so an engine that hears nothing means the
     // recorder has to be released before the words can be followed again.
-    if (shouldReleaseRecordingForTracking({ capacitorAndroid, androidBrowser: androidDevice, recordAudio: recordAudioRef.current, heard: false })) {
+    if (!backgroundRecording && shouldReleaseRecordingForTracking({ capacitorAndroid, androidBrowser: androidDevice, recordAudio: recordAudioRef.current, heard: false })) {
       fallbackTimerRef.current = setTimeout(() => {
         if (heard || !wantRef.current || recRef.current !== rec) return;
         stopAudioCapture(false);
@@ -531,13 +549,11 @@ const HifzControl = () => {
           </div>
         )}
 
-        {!listening && !starting && androidBrowser && (
-          <p className="rounded-lg border border-border bg-card p-3 text-xs text-muted-foreground">{L('Dans le navigateur Android, seul le suivi des mots est disponible. Pour enregistrer en même temps et travailler hors ligne, ouvrez l’application APK installée.','في متصفح أندرويد يتاح تتبع الكلمات فقط. للتسجيل معًا والعمل دون اتصال افتح تطبيق APK المثبت.','In the Android browser only word tracking is available. To record at the same time and work offline, open the installed APK.')}</p>
-        )}
-        {!listening && !starting && !androidBrowser && (
+        {!listening && !starting && (
           <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-3">
             <div>
               <p className="text-sm font-semibold">{L('Enregistrer ma récitation pour la réécouter','تسجيل تلاوتي للاستماع إليها','Record my recitation to listen back')}</p>
+              {androidBrowser && <p className="text-xs text-muted-foreground">{L('Sur Android, l’enregistrement démarre en arrière-plan dès que les premiers mots s’affichent.','على أندرويد يبدأ التسجيل في الخلفية بمجرد ظهور الكلمات الأولى.','On Android, recording starts in the background as soon as the first words appear.')}</p>}
               {dictationMode && <p className="text-xs text-muted-foreground">{L('Sur iPhone, la diction utilise le micro du clavier : désactivez l’enregistrement si les mots n’apparaissent pas.','على الآيفون يستخدم الإملاء ميكروفون لوحة المفاتيح: أوقف التسجيل إن لم تظهر الكلمات.','On iPhone, dictation uses the keyboard microphone: turn recording off if words do not appear.')}</p>}
             </div>
             <Switch checked={recordAudio} onCheckedChange={toggleRecordAudio} aria-label={L('Enregistrer ma récitation','تسجيل تلاوتي','Record my recitation')} />
