@@ -354,6 +354,8 @@ const HifzControl = () => {
       recRef.current = null;
       rec.onend = null; rec.onerror = null; rec.onresult = null;
       try { rec.abort(); } catch { /* ignore */ }
+      // Release any browser recorder first: it would keep the microphone from Android's recognizer.
+      stopAudioCapture(false);
       void startNative();
     };
     const rec = new SpeechRecognitionCtor();
@@ -362,7 +364,9 @@ const HifzControl = () => {
     rec.interimResults = true;
     // Android browser: start the background recorder only after the first words are followed, then
     // stop it (keeping its audio) if the words stop arriving, because tracking wins over recording.
-    const backgroundRecording = androidBrowser && recordAudioRef.current;
+    // Same in the APK when the phone cannot share one capture (Android below 13): an upfront recorder
+    // silenced the recognizer and the words never appeared.
+    const backgroundRecording = androidDevice && recordAudioRef.current;
     let lastResult = Date.now();
     rec.onresult = (e: any) => {
       lastResult = Date.now();
