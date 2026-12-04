@@ -13,3 +13,4 @@
 - [x] Menu de fin de récitation automatique : écouter, conserver ou supprimer l'enregistrement (4 déc.).
 - [ ] Essai du navigateur Android après publication : le micro se libère tout seul si l'enregistrement bloque le suivi.
 - [ ] iPhone : diction clavier à essayer sur un vrai appareil.
+- [ ] Mémorisation Android : affichage des versets maintenu avec l'enregistrement activé (correctif 4 déc., à confirmer sur le téléphone de l'utilisateur).

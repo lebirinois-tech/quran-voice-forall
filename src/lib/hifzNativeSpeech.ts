@@ -71,6 +71,10 @@ export async function startNativeHifzSpeech(
     if (stopped) return;
     if (event.error !== undefined) {
       if (startOptions.record && !heard && [3, 5, 10, 12, 13].includes(event.error) && dropRecording()) return;
+      // Background capture running and the recognizer goes silent or busy: release it, tracking wins.
+      if (startOptions.background && [3, 5, 6, 7, 8].includes(event.error)) {
+        clearTimeout(backgroundTimer); startOptions.background = false; emptySessions = 0; restart(); return;
+      }
       if ((event.error === 6 || event.error === 7) && ++emptySessions < 3) { restart(); return; }
       if ((event.error === 6 || event.error === 7) && dropRecording()) return;
       // Offline language pack missing: retry online when the network allows it.
