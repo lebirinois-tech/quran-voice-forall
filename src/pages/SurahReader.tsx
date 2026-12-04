@@ -24,6 +24,7 @@ import { useQuranData } from '@/hooks/useQuranData';
 import { useAppSettings } from '@/hooks/useAppSettings';
 import { useWarshData } from '@/hooks/useWarshData';
 import { useQalunData } from '@/hooks/useQalunData';
+import { riwayaTextByAudioVerse, riwayaAudioPage } from '@/lib/riwayaAudioSync';
 import { useAuth } from '@/hooks/useAuth';
 import { useReadingProgress } from '@/hooks/useReadingProgress';
 import { saveLocalReadingPosition } from '@/lib/readingPosition';
@@ -107,18 +108,20 @@ const SurahReader = () => {
 
   // Fetch verses with Tajweed from API
   const { verses, versesTajweed, isLoading: isLoadingVerses, error, isOffline } = useQuranData(num);
-  const { warshVerses, isLoading: isLoadingWarsh } = useWarshData(
+  const { warshVerses: warshNativeVerses, isLoading: isLoadingWarsh } = useWarshData(
     num,
     appSettings.textDisplayStyle === 'warsh-tajweed' ||
       appSettings.textDisplayStyle === 'pages-warsh'
   );
-  const { qalunVerses, isLoading: isLoadingQalun } = useQalunData(
+  const { qalunVerses: qalunNativeVerses, isLoading: isLoadingQalun } = useQalunData(
     num,
     appSettings.textDisplayStyle === 'qalun-tajweed' ||
       appSettings.textDisplayStyle === 'pages-qalun'
   );
 
   const effectiveDisplayStyle = appSettings.textDisplayStyle;
+  const warshVerses = useMemo(() => riwayaTextByAudioVerse(warshNativeVerses, 'warsh', num), [warshNativeVerses, num]);
+  const qalunVerses = useMemo(() => riwayaTextByAudioVerse(qalunNativeVerses, 'qalun', num), [qalunNativeVerses, num]);
   const isMushafImageMode = appSettings.textDisplayStyle.startsWith('pages-');
   // Contenu complet de la page affichée (toutes les sourates), comme un Mushaf imprimé.
   const { groups: fullPageGroups } = useFullMushafPage(
@@ -355,12 +358,13 @@ const SurahReader = () => {
   const versePageGroups = useMemo(() => {
     const pagesMap = new Map<number, typeof verses>();
     verses.forEach((v) => {
-      const p = v.page ?? getVersePage(num, v.number, verses.length);
+      const riwaya = effectiveDisplayStyle.includes('warsh') ? 'warsh' : effectiveDisplayStyle.includes('qalun') ? 'qalun' : null;
+      const p = (riwaya ? riwayaAudioPage(riwaya, num, v.number) : undefined) ?? v.page ?? getVersePage(num, v.number, verses.length);
       if (!pagesMap.has(p)) pagesMap.set(p, []);
-      pagesMap.get(p)!.push(v);
+      pagesMap.get(p)?.push({ ...v, page: p });
     });
     return Array.from(pagesMap.entries()).sort(([a], [b]) => a - b);
-  }, [verses, num]);
+  }, [verses, num, effectiveDisplayStyle]);
 
   const [versePageNum, setVersePageNum] = useState<number | null>(null);
 
@@ -800,9 +804,9 @@ const SurahReader = () => {
               verses={verses}
               versesTajweed={
                 appSettings.textDisplayStyle === 'pages-warsh'
-                  ? warshVerses
+                  ? warshNativeVerses
                   : appSettings.textDisplayStyle === 'pages-qalun'
-                    ? qalunVerses
+                    ? qalunNativeVerses
                     : versesTajweed
               }
               preferProvidedTajweed={

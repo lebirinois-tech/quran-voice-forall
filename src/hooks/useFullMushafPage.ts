@@ -2,6 +2,7 @@ import { hafsDisplayText } from '@/lib/hafsDisplay';
 import { useEffect, useState } from 'react';
 import { sanitizeTajweedHtml } from '@/lib/sanitize';
 import { applyAutoTajweed } from '@/lib/autoTajweed';
+import { riwayaAudioHtml } from '@/lib/riwayaAudioSync';
 import { stripLeadingBasmala, surahHasHeaderBasmala } from '@/lib/basmala';
 import { getDataset } from '@/lib/offlineDatasetStore';
 import { WARSH_DATASET_KEY, QALUN_DATASET_KEY } from '@/lib/autoOfflineRiwayat';
@@ -139,7 +140,7 @@ const loadRiwayaIndex = (
       if (v.aya_no === 1 && surahHasHeaderBasmala(v.sura_no)) {
         text = stripLeadingBasmala(text);
       }
-      const html = sanitizeTajweedHtml(applyAutoTajweed(text));
+      const html = riwayaAudioHtml(text, riwaya, v.sura_no, v.aya_no);
       pushVerse(map, page, v.sura_no, { number: v.aya_no, html });
     }
     return map;

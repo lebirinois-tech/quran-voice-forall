@@ -37,6 +37,7 @@ import { useHafsMedinaWordLines, type MedinaLineWord } from '@/hooks/useHafsMedi
 import { useHafsVerseThemes } from '@/hooks/useHafsVerseThemes';
 import { getThematicParagraph } from '@/lib/thematicParagraph';
 import { getMushafOpeningRows } from '@/lib/mushafOpeningLayout';
+import { riwayaAudioPage, riwayaAudioHtml } from '@/lib/riwayaAudioSync';
 
 interface HafsTajweedPageViewProps {
   selection?: VerseSelection | null;
@@ -318,12 +319,13 @@ export const HafsTajweedPageView = ({
   // the display on the first page while playback advances.
   useEffect(() => {
     if (!currentVerse || !isAudioPlaying) return;
-    const versePage = verses.find((v) => v.number === currentVerse)?.page;
+    const versePage = (riwaya !== 'hafs' ? riwayaAudioPage(riwaya, surahNumber, currentVerse) : undefined)
+      ?? verses.find((v) => v.number === currentVerse)?.page;
     if (!versePage || versePage === currentPage) return;
     if (versePage >= startPage && versePage <= endPage) {
       setCurrentPage(versePage);
     }
-  }, [currentVerse, currentPage, endPage, isAudioPlaying, startPage, verses]);
+  }, [currentVerse, currentPage, endPage, isAudioPlaying, startPage, verses, riwaya, surahNumber]);
 
   const goToPage = useCallback(
     (p: number) => {
@@ -467,14 +469,14 @@ export const HafsTajweedPageView = ({
   useEffect(() => {
     if (!currentVerse) return;
     const el = containerRef.current?.querySelector<HTMLElement>(
-      `[data-verse="${currentVerse}"]`
+      `[${riwaya === 'hafs' ? 'data-verse' : 'data-audio-verse'}="${currentVerse}"]`
     );
     if (el && containerRef.current) {
       const c = containerRef.current;
       const top = el.offsetTop - c.offsetTop - 40;
       c.scrollTo({ top, behavior: 'smooth' });
     }
-  }, [currentVerse, currentPage]);
+  }, [currentVerse, currentPage, riwaya]);
 
   // ——— Synchronisation Tajweed / récitation ———
   // Le texte coloré du verset en cours est découpé en mots (les couleurs des
@@ -484,12 +486,13 @@ export const HafsTajweedPageView = ({
     (v: Verse) => {
       const provided = versesTajweed?.[v.number];
       const source = preferProvidedTajweed && provided ? provided : v.text;
+      if (riwaya !== 'hafs' && provided) return riwayaAudioHtml(source, riwaya, surahNumber, v.number);
       const alreadyColoured = /<span[\s>]/i.test(source);
       return alreadyColoured
         ? sanitizeTajweedHtml(source)
         : sanitizeTajweedHtml(applyAutoTajweed(source));
     },
-    [preferProvidedTajweed, versesTajweed]
+    [preferProvidedTajweed, versesTajweed, riwaya, surahNumber]
   );
 
   // Page complète façon Mushaf imprimé : toutes les sourates présentes sur la
@@ -516,12 +519,12 @@ export const HafsTajweedPageView = ({
   }, [fullPageGroups, pageVerses, surahNumber, buildVerseHtml, groupByTheme]);
 
   const currentWords = useMemo(() => {
-    if (!currentVerse) return null;
+    if (!currentVerse || riwaya !== 'hafs') return null;
     const section = pageSections.find((s) => s.surahNumber === surahNumber);
     const v = section?.groups.flatMap((g) => g.verses).find((x) => x.number === currentVerse);
     if (!v) return null;
     return splitHtmlIntoWords(v.html);
-  }, [currentVerse, pageSections, surahNumber]);
+  }, [currentVerse, pageSections, surahNumber, riwaya]);
 
   const activeWordIndex = useMemo(
     () => (currentWords ? wordIndexForProgress(currentWords.weights, verseProgress) : -1),
@@ -534,10 +537,12 @@ export const HafsTajweedPageView = ({
     if (!root) return;
     root.querySelectorAll('.verse-reciting').forEach((n) => n.classList.remove('verse-reciting'));
     if (!currentVerse || !highlightCurrentVerse || !isAudioPlaying) return;
-    root.querySelectorAll<HTMLElement>(`[data-verse="${currentVerse}"]`).forEach((n) => {
+    const selector = riwaya === 'hafs' ? `[data-verse="${currentVerse}"]`
+      : `[data-audio-surah="${surahNumber}"] [data-audio-verse="${currentVerse}"]`;
+    root.querySelectorAll<HTMLElement>(selector).forEach((n) => {
       n.classList.add('verse-reciting');
     });
-  }, [activeWordIndex, currentVerse, currentWords, isAudioPlaying, currentPage, highlightCurrentVerse]);
+  }, [activeWordIndex, currentVerse, currentWords, isAudioPlaying, currentPage, highlightCurrentVerse, riwaya, surahNumber, pageSections]);
 
 
   // Swipe right (left-to-right) advances to the next page, swipe left goes back.
@@ -1227,7 +1232,7 @@ export const HafsTajweedPageView = ({
                 سورة {sectionSurah?.nameArabic ?? ''}
               </span>
             )}
-            {section.startsHere && surahHasHeaderBasmala(section.surahNumber) && (
+            {section.startsHere && (surahHasHeaderBasmala(section.surahNumber) || (riwaya !== 'hafs' && section.surahNumber === 1)) && (
               <span
                 dir="rtl"
                 style={{ display: 'block', width: '100%', textAlign: 'center' }}
@@ -1235,10 +1240,11 @@ export const HafsTajweedPageView = ({
                 <span
                   data-surah-opening-row="basmala"
                   data-opening-surah={section.surahNumber}
+                  data-audio-surah={section.surahNumber}
                   className="block font-amiri font-extrabold text-foreground"
                   style={{ fontSize: '1.0em', margin: '0.1em 0 0.15em' }}
                 >
-                  بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+                  <span data-audio-verse={section.surahNumber === 1 ? 1 : undefined}>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span>
                 </span>
               </span>
             )}
@@ -1265,13 +1271,14 @@ export const HafsTajweedPageView = ({
                 // Seule la sourate ouverte est interactive (lecture, menu,
                 // surbrillance) ; les versets des sourates voisines présents
                 // sur la même page sont affichés pour compléter la page.
-                const isCurrent = isMainSurah && currentVerse === v.number;
+                const isCurrent = riwaya === 'hafs' && isMainSurah && currentVerse === v.number;
                 const wordSync = isCurrent && currentWords;
                 const html = wordSync ? currentWords.html : v.html;
                 return (
                   <span
                     key={v.number}
                     data-mushaf-verse-row
+                    data-audio-surah={section.surahNumber}
                     data-verse={isMainSurah ? v.number : undefined}
                     role="button"
                     tabIndex={0}

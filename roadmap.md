@@ -1,4 +1,5 @@
 # Finalisation demandée
+- [x] Correspondance audio/texte Warsh et Qaloun, sans changement des textes sources ; tests des limites fusionnées et scindées.
 - [x] Recherche audio dans Recherche, Pages/Versets, Contrôle et Suivi & révision ; passage 94:1/page 596 vérifié sans cibler les sourates précédentes.
 - [x] Page compacte avec lignes officielles ; téléphone, tablette, ordinateur et paysage vérifiés ; progression 2 → 3 vérifiée.
 - [x] Micro standard Android sans capture concurrente ; numéros non entamés masqués ; aucun bilan enregistré sans reconnaissance.
