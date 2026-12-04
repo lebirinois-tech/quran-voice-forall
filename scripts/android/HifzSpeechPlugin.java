@@ -141,12 +141,15 @@ public class HifzSpeechPlugin extends Plugin {
     private void begin(PluginCall call) {
         boolean record = Boolean.TRUE.equals(call.getBoolean("record", false)) && sharedCaptureSupported();
         boolean preferOffline = Boolean.TRUE.equals(call.getBoolean("preferOffline", false));
+        // Background recording: keep our own capture running while Android's recognizer uses its microphone.
+        boolean background = !record && Boolean.TRUE.equals(call.getBoolean("background", false));
         getActivity().runOnUiThread(() -> {
             try {
                 destroyRecognizer();
                 ParcelFileDescriptor readSide = null;
                 // Tracking continues without the shared stream: release the capture (its audio is kept).
-                if (!record && capturing) stopCapture();
+                if (!record && !background && capturing) stopCapture();
+                if (background && !capturing) { try { startCapture(); } catch (Exception e) { stopCapture(); } }
                 if (record) {
                     try {
                         startCapture();

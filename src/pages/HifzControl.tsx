@@ -316,9 +316,9 @@ const HifzControl = () => {
           setSpeechError(message);
         }, undefined, { record, onRecordingDropped: () => {
           if (sessionRef.current !== session) return;
-          setSpeechError(L('Le suivi des mots continue avec le micro du téléphone ; l’enregistrement garde le début. Pour enregistrer et suivre en entier, surtout hors ligne, téléchargez l’arabe dans Paramètres Android › Google › Reconnaissance vocale › Langues hors ligne.',
-            'يستمر تتبع الكلمات بميكروفون الهاتف، ويحتفظ التسجيل بالبداية. للتسجيل والتتبع كاملين، خاصة دون إنترنت، نزّل العربية من إعدادات أندرويد › Google › التعرف على الكلام › اللغات دون اتصال.',
-            'Word tracking continues with the phone microphone; the recording keeps the beginning. To record and follow fully, especially offline, download Arabic in Android Settings › Google › Speech recognition › Offline languages.'));
+          setSpeechError(L('Le suivi des mots continue avec le micro du téléphone et l’enregistrement se poursuit en arrière-plan quand le téléphone le permet. Pour un fonctionnement garanti hors ligne, téléchargez l’arabe dans Paramètres Android › Google › Reconnaissance vocale › Langues hors ligne.',
+            'يستمر تتبع الكلمات بميكروفون الهاتف ويتواصل التسجيل في الخلفية متى سمح الهاتف بذلك. للتسجيل والتتبع كاملين، خاصة دون إنترنت، نزّل العربية من إعدادات أندرويد › Google › التعرف على الكلام › اللغات دون اتصال.',
+            'Word tracking continues with the phone microphone and recording continues in the background when the phone allows it. To record and follow fully, especially offline, download Arabic in Android Settings › Google › Speech recognition › Offline languages.'));
         } });
         if (record) nativeRecordRef.current = true;
         if (sessionRef.current !== session) { await stopNative(); return; }
