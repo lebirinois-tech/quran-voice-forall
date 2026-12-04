@@ -30,6 +30,7 @@ import { getHifzBest, putHifzBest, deleteHifzBestAudio, isBetterAttempt, type Hi
 import { isAppleTouchDevice } from '@/lib/appleDevice';
 import { hifzInputMode, shouldReleaseRecordingForTracking } from '@/lib/hifzInputMode';
 import { DictationField } from '@/components/DictationField';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 interface Word extends HifzPageWord { html: string }
 
@@ -103,6 +104,9 @@ const HifzControl = () => {
   // APK on Android 13+: one native capture feeds both the recognizer and the recording.
   const nativeRecordRef = useRef(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  // End-of-recitation menu: opens by itself once the recording of the passage is ready.
+  const [endMenuOpen, setEndMenuOpen] = useState(false);
+  const endMenuShownRef = useRef<string | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const mountedRef = useRef(true);
   const appliedDetectionRef = useRef('');
@@ -225,6 +229,12 @@ const HifzControl = () => {
       correct: status.filter(s => s === 'ok' || s === 'approx').length, wrong: status.filter(s => s === 'wrong').length, missed: status.filter(s => s === 'missed').length };
     putHifzBest(rec).then(() => { setBest(rec); toast.success(L('Nouveau meilleur résultat enregistré','تم حفظ أفضل نتيجة جديدة','New best result saved')); }).catch(() => undefined);
   }, [finished, listening, recordingTail, best, score, status, bestKey]);
+
+  useEffect(() => {
+    if (!audioUrl || listening || recordingTail || endMenuShownRef.current === audioUrl) return;
+    endMenuShownRef.current = audioUrl; setEndMenuOpen(true);
+  }, [audioUrl, listening, recordingTail]);
+  useEffect(() => { if (!audioUrl) setEndMenuOpen(false); }, [audioUrl]);
 
   const reset = () => { bestSavedRef.current = false; clearAudio(); finalRef.current = ''; setTranscript(''); setFinished(false); setSelected(null); setReviewSaved(false); setSpeechError(''); };
   const saveResult = () => {
@@ -581,6 +591,21 @@ const HifzControl = () => {
             </div>
           </div>
         )}
+
+        <Dialog open={endMenuOpen && !!audioUrl && !listening && !recordingTail} onOpenChange={setEndMenuOpen}>
+          <DialogContent className="max-w-sm">
+            <DialogHeader>
+              <DialogTitle>{L('Fin de la récitation','انتهت التلاوة','Recitation finished')}</DialogTitle>
+              <DialogDescription>{finished ? `${score}% ${L('de justesse','نسبة الصواب','accuracy')} · ` : ''}{L('Écoutez votre enregistrement, puis conservez-le ou supprimez-le.','استمع إلى تسجيلك ثم احفظه أو احذفه.','Listen to your recording, then keep or delete it.')}</DialogDescription>
+            </DialogHeader>
+            {audioUrl && <audio controls autoPlay={false} src={audioUrl} className="w-full" aria-label={L('Écouter l’enregistrement','الاستماع إلى التسجيل','Listen to the recording')} />}
+            <DialogFooter className="flex-row flex-wrap justify-center gap-2 sm:justify-center">
+              <Button onClick={() => { keepAudio(); setEndMenuOpen(false); }} className="gap-2"><Download className="h-4 w-4" /> {L('Conserver','حفظ','Keep')}</Button>
+              <Button variant="destructive" onClick={() => { clearAudio(); setEndMenuOpen(false); toast.success(L('Enregistrement effacé','تم حذف التسجيل','Recording deleted')); }} className="gap-2"><Trash2 className="h-4 w-4" /> {L('Supprimer','حذف','Delete')}</Button>
+              <Button variant="outline" onClick={() => setEndMenuOpen(false)}>{L('Fermer','إغلاق','Close')}</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {loadError ? <p role="alert" className="text-sm text-destructive">{loadError}</p> : !corpus || !medinaPages ? <Loader2 className="mx-auto animate-spin" /> : (
           <div dir="rtl" className="space-y-4">

@@ -10,5 +10,6 @@
 - [x] APK validé par l'utilisateur sur téléphone : mémorisation avec enregistrement fonctionne.
 - [x] Icône Mémorisation : ouverture directe sans retour à l'accueil (3 déc.).
 - [x] APK : si l'arabe hors ligne manque, le suivi continue avec le micro du téléphone (3 déc.).
+- [x] Menu de fin de récitation automatique : écouter, conserver ou supprimer l'enregistrement (4 déc.).
 - [ ] Essai du navigateur Android après publication : le micro se libère tout seul si l'enregistrement bloque le suivi.
 - [ ] iPhone : diction clavier à essayer sur un vrai appareil.
