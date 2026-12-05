@@ -192,9 +192,12 @@ const HifzControl = () => {
   }, [corpus, detected, params]);
 
   const versesCount = surahs.find((s) => s.number === surah)?.versesCount ?? 1;
+  const [pageSurah, setPageSurah] = useState(0);
+  const pageRangesAll = useMemo(() => scope === 'pages' && medinaPages ? hifzRangesForPages(medinaPages, pageStart, pageEnd) : [], [scope, medinaPages, pageStart, pageEnd]);
+  const pageSurahs = useMemo(() => [...new Set(pageRangesAll.map(r => r.surah))], [pageRangesAll]);
   const ranges = useMemo(() => trackedEntry?.ranges ?? (entryId ? [] : scope === 'pages'
-    ? medinaPages ? hifzRangesForPages(medinaPages, pageStart, pageEnd) : []
-    : [{ surah, from, to }]), [trackedEntry, entryId, scope, medinaPages, pageStart, pageEnd, surah, from, to]);
+    ? pageRangesAll.filter(r => !pageSurah || !pageSurahs.includes(pageSurah) || r.surah === pageSurah)
+    : [{ surah, from, to }]), [trackedEntry, entryId, scope, pageRangesAll, pageSurah, pageSurahs, surah, from, to]);
   const words = useMemo<Word[]>(() => {
     if (!medinaPages) return [];
     const pageRange: [number, number] | undefined = trackedEntry?.pageStart && trackedEntry.pageEnd
@@ -513,6 +516,12 @@ const HifzControl = () => {
         {scope === 'pages' ? <div className="grid grid-cols-2 gap-2">
           <label className="flex flex-col text-xs">De la page<Input aria-label="De la page" type="number" min={1} max={604} value={pageStart} disabled={listening || starting} onChange={e => { const n = Number(e.target.value); setPageStart(n); if (pageEnd < n) setPageEnd(n); reset(); }} /></label>
           <label className="flex flex-col text-xs">À la page<Input aria-label="À la page" type="number" min={pageStart} max={604} value={pageEnd} disabled={listening || starting} onChange={e => { setPageEnd(Number(e.target.value)); reset(); }} /></label>
+          {pageSurahs.length > 1 && <label className="col-span-2 flex flex-col text-xs">{L('Sourate','السورة','Surah')}
+            <select aria-label={L('Sourate de la page','سورة الصفحة','Surah on page')} className={select} value={pageSurahs.includes(pageSurah) ? pageSurah : 0} disabled={listening || starting} onChange={e => { setPageSurah(Number(e.target.value)); reset(); }}>
+              <option value={0}>{L('Toutes les sourates de la page','كل سور الصفحة','All surahs on the page')}</option>
+              {pageSurahs.map(n => { const s = surahs.find(x => x.number === n); return <option key={n} value={n}>{n}. {s?.name} — {s?.nameArabic}</option>; })}
+            </select>
+          </label>}
           {corpus && !ranges.length && <p role="alert" className="col-span-2 text-sm text-destructive">Choisissez des pages entre 1 et 604, dans l’ordre.</p>}
         </div> : <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <label className="col-span-2 flex flex-col text-xs">Sourate
