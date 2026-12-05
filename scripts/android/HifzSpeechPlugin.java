@@ -41,8 +41,6 @@ public class HifzSpeechPlugin extends Plugin {
     private final ByteArrayOutputStream pcm = new ByteArrayOutputStream();
     private volatile OutputStream pipeOut;
 
-    private static boolean modelDownloadRequested = false;
-
     private boolean sharedCaptureSupported() { return Build.VERSION.SDK_INT >= 33; }
 
     private void startCapture() {
@@ -143,15 +141,12 @@ public class HifzSpeechPlugin extends Plugin {
     private void begin(PluginCall call) {
         boolean record = Boolean.TRUE.equals(call.getBoolean("record", false)) && sharedCaptureSupported();
         boolean preferOffline = Boolean.TRUE.equals(call.getBoolean("preferOffline", false));
-        // Background recording: keep our own capture running while Android's recognizer uses its microphone.
-        boolean background = !record && Boolean.TRUE.equals(call.getBoolean("background", false));
         getActivity().runOnUiThread(() -> {
             try {
                 destroyRecognizer();
                 ParcelFileDescriptor readSide = null;
                 // Tracking continues without the shared stream: release the capture (its audio is kept).
-                if (!record && !background && capturing) stopCapture();
-                if (background && !capturing) { try { startCapture(); } catch (Exception e) { stopCapture(); } }
+                if (!record && capturing) stopCapture();
                 if (record) {
                     try {
                         startCapture();
@@ -160,17 +155,7 @@ public class HifzSpeechPlugin extends Plugin {
                         pipeOut = new ParcelFileDescriptor.AutoCloseOutputStream(pipe[1]);
                     } catch (Exception e) { stopCapture(); readSide = null; }
                 }
-                // The shared stream is honoured by Android's on-device recognizer; the default service of
-                // some phones (non-Google voice services) ignores it and then hears nothing while recording.
-                final boolean onDevice = readSide != null && Build.VERSION.SDK_INT >= 33
-                    && SpeechRecognizer.isOnDeviceRecognitionAvailable(getContext());
-                final Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-                SpeechRecognizer created = null;
-                if (onDevice && Build.VERSION.SDK_INT >= 33) {
-                    try { created = SpeechRecognizer.createOnDeviceSpeechRecognizer(getContext()); } catch (Exception ignored) {}
-                }
-                recognizer = created != null ? created : SpeechRecognizer.createSpeechRecognizer(getContext());
-                final SpeechRecognizer current = recognizer;
+                recognizer = SpeechRecognizer.createSpeechRecognizer(getContext());
                 recognizer.setRecognitionListener(new RecognitionListener() {
                     public void onReadyForSpeech(Bundle params) {}
                     public void onBeginningOfSpeech() {}
@@ -181,11 +166,6 @@ public class HifzSpeechPlugin extends Plugin {
                     public void onPartialResults(Bundle results) { emit(results, false); }
                     public void onResults(Bundle results) { emit(results, true); destroyRecognizer(); }
                     public void onError(int code) {
-                        // Arabic on-device model missing: ask Android to download it once (tracking continues meanwhile).
-                        if (onDevice && (code == 12 || code == 13) && !modelDownloadRequested && Build.VERSION.SDK_INT >= 33) {
-                            modelDownloadRequested = true;
-                            try { current.triggerModelDownload(intent); } catch (Exception ignored) {}
-                        }
                         JSObject result = new JSObject();
                         result.put("error", code);
                         notifyListeners("result", result);
@@ -199,6 +179,7 @@ public class HifzSpeechPlugin extends Plugin {
                         notifyListeners("result", result);
                     }
                 });
+                Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
                 intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
                 intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SA");
                 intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);

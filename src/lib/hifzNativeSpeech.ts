@@ -3,7 +3,7 @@ import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 interface SpeechEvent { text?: string; final?: boolean; error?: number }
 export interface HifzSpeechBridge {
   available(): Promise<{ available: boolean; sharedRecording?: boolean }>;
-  start(options?: { record?: boolean; preferOffline?: boolean; background?: boolean }): Promise<void>;
+  start(options?: { record?: boolean; preferOffline?: boolean }): Promise<void>;
   finishRecording?(): Promise<{ data?: string; mime?: string }>;
   stop(): Promise<void>;
   addListener(event: 'result', callback: (event: SpeechEvent) => void): Promise<PluginListenerHandle>;
@@ -14,7 +14,7 @@ export async function startNativeHifzSpeech(
   onText: (text: string) => void,
   onError: (message: string) => void,
   native: HifzSpeechBridge = bridge,
-  options: { record?: boolean; onRecordingDropped?: () => void; silenceMs?: number; backgroundMs?: number } = {},
+  options: { record?: boolean; onRecordingDropped?: () => void; silenceMs?: number } = {},
 ): Promise<() => Promise<void>> {
   if (!(await native.available()).available) {
     throw new Error('Le service de reconnaissance vocale Android est absent sur cette console. Activez ou installez un service vocal compatible avec l’arabe.');
@@ -25,13 +25,12 @@ export async function startNativeHifzSpeech(
   let transientErrors = 0;
   // Online recognition first (works on every phone); offline only when the network is gone.
   const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
-  const startOptions = { record: !!options.record, preferOffline: !!options.record || isOffline(), background: false };
+  const startOptions = { record: !!options.record, preferOffline: !!options.record || isOffline() };
   // Recording shares one capture that only on-device recognition accepts, so it stays offline.
   let timer: ReturnType<typeof setTimeout> | undefined;
   let listener: PluginListenerHandle | undefined;
   let heard = false;
   let silenceTimer: ReturnType<typeof setTimeout> | undefined;
-  let backgroundTimer: ReturnType<typeof setTimeout> | undefined;
   // The shared capture needs the on-device Arabic model; when it is missing or stays silent,
   // keep the word tracking alive with Android's own microphone (recording keeps what was captured).
   const dropRecording = () => {
@@ -39,13 +38,6 @@ export async function startNativeHifzSpeech(
     clearTimeout(silenceTimer);
     startOptions.record = false;
     startOptions.preferOffline = isOffline();
-    // Keep recording in the background with our own capture; if Android then hears nothing, tracking wins.
-    startOptions.background = true;
-    backgroundTimer = setTimeout(() => {
-      if (heard || stopped) return;
-      startOptions.background = false;
-      restart();
-    }, options.backgroundMs ?? 7000);
     emptySessions = 0; transientErrors = 0;
     options.onRecordingDropped?.();
     restart();
@@ -53,7 +45,7 @@ export async function startNativeHifzSpeech(
   };
   const stop = async () => {
     stopped = true;
-    clearTimeout(timer); clearTimeout(silenceTimer); clearTimeout(backgroundTimer);
+    clearTimeout(timer); clearTimeout(silenceTimer);
     await listener?.remove();
     await native.stop();
   };
@@ -71,10 +63,6 @@ export async function startNativeHifzSpeech(
     if (stopped) return;
     if (event.error !== undefined) {
       if (startOptions.record && !heard && [3, 5, 10, 12, 13].includes(event.error) && dropRecording()) return;
-      // Background capture running and the recognizer goes silent or busy: release it, tracking wins.
-      if (startOptions.background && [3, 5, 6, 7, 8].includes(event.error)) {
-        clearTimeout(backgroundTimer); startOptions.background = false; emptySessions = 0; restart(); return;
-      }
       if ((event.error === 6 || event.error === 7) && ++emptySessions < 3) { restart(); return; }
       if ((event.error === 6 || event.error === 7) && dropRecording()) return;
       // Offline language pack missing: retry online when the network allows it.

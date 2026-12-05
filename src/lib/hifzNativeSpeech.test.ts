@@ -97,24 +97,4 @@ describe('Reconnaissance vocale Android', () => {
     f.emit({ error: 13 });
     expect(onRecordingDropped).not.toHaveBeenCalled();
   });
-  it('garde l’enregistrement en arrière-plan quand le suivi passe au micro Android, puis le libère si rien n’est entendu', async () => {
-    vi.useFakeTimers();
-    const f = fakeBridge();
-    const stop = await startNativeHifzSpeech(vi.fn(), vi.fn(), f.bridge, { record: true, silenceMs: 1000, backgroundMs: 2000 });
-    await vi.advanceTimersByTimeAsync(1400);
-    expect(vi.mocked(f.bridge.start).mock.calls.at(-1)?.[0]).toMatchObject({ record: false, background: true });
-    await vi.advanceTimersByTimeAsync(2400);
-    expect(vi.mocked(f.bridge.start).mock.calls.at(-1)?.[0]).toMatchObject({ record: false, background: false });
-    await stop();
-  });
-  it('continue l’enregistrement en arrière-plan quand les mots sont reconnus', async () => {
-    vi.useFakeTimers();
-    const f = fakeBridge();
-    const stop = await startNativeHifzSpeech(vi.fn(), vi.fn(), f.bridge, { record: true, silenceMs: 1000, backgroundMs: 2000 });
-    await vi.advanceTimersByTimeAsync(1400);
-    f.emit({ text: 'بسم الله' });
-    await vi.advanceTimersByTimeAsync(2400);
-    expect(vi.mocked(f.bridge.start).mock.calls.at(-1)?.[0]).toMatchObject({ background: true });
-    await stop();
-  });
 });
