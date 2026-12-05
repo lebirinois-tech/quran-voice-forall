@@ -15,5 +15,5 @@
 - [ ] iPhone : diction clavier à essayer sur un vrai appareil.
 - [ ] Mémorisation Android : affichage des versets maintenu avec l'enregistrement activé (correctif 4 déc., à confirmer sur le téléphone de l'utilisateur).
 - [ ] Tablette Android 13 (APK) : seconde tentative suivi + enregistrement (5 déc.), à confirmer après publication ; le téléphone garde sa version.
-- [ ] Box TV : suivi + enregistrement ensemble, en attente de sa version d'Android.
+- [x] Box TV : le suivi et l'enregistrement ensemble ne sont pas demandés (choix de l'utilisateur, 5 déc.) ; le cadrage de la page reste corrigé.
 - [x] Page de mémorisation recadrée : les lignes ne débordent plus du cadre (5 déc.).
