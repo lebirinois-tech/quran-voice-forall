@@ -508,7 +508,7 @@ const HifzControl = () => {
         {trackedEntry && <p className="border-l-2 border-primary py-2 pl-3 font-semibold">{trackedEntry.label} <span className="text-sm font-normal text-muted-foreground">· {trackedEntry.ranges.length} sourate(s)</span></p>}
         {!entryId && <>
         <Tabs value={scope} onValueChange={value => { setScope(value as 'surah' | 'pages'); reset(); }}>
-          <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="surah" disabled={listening || starting}>{L('Sourate','السورة','Surah')}</TabsTrigger><TabsTrigger value="pages" disabled={listening || starting}>{L('Plage de pages','مجال الصفحات','Page range')}</TabsTrigger></TabsList>
+          <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="surah" disabled={listening || starting}>{L('Plage de versets','مجال الآيات','Verse range')}</TabsTrigger><TabsTrigger value="pages" disabled={listening || starting}>{L('Plage de pages','مجال الصفحات','Page range')}</TabsTrigger></TabsList>
         </Tabs>
         {scope === 'pages' ? <div className="grid grid-cols-2 gap-2">
           <label className="flex flex-col text-xs">De la page<Input aria-label="De la page" type="number" min={1} max={604} value={pageStart} disabled={listening || starting} onChange={e => { const n = Number(e.target.value); setPageStart(n); if (pageEnd < n) setPageEnd(n); reset(); }} /></label>
@@ -523,12 +523,12 @@ const HifzControl = () => {
               {surahs.map((s) => <option key={s.number} value={s.number}>{s.number}. {s.name} — {s.nameArabic}</option>)}
             </select>
           </label>
-          <label className="flex flex-col text-xs">Du verset
+          <label className="flex flex-col text-xs">{L('Verset de début','آية البداية','Start verse')}
             <select className={select} value={from} disabled={listening} onChange={(e) => { const v = Number(e.target.value); setFrom(v); if (to < v) setTo(v); reset(); }}>
               {Array.from({ length: versesCount }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
             </select>
           </label>
-          <label className="flex flex-col text-xs">Au verset
+          <label className="flex flex-col text-xs">{L('Verset de fin','آية النهاية','End verse')}
             <select className={select} value={to} disabled={listening} onChange={(e) => { const v = Number(e.target.value); setTo(v); if (from > v) setFrom(v); reset(); }}>
               {Array.from({ length: versesCount }, (_, i) => <option key={i} value={i + 1} disabled={i + 1 < from}>{i + 1}</option>)}
             </select>
