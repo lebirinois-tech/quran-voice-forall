@@ -3,12 +3,17 @@ import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 interface SpeechEvent { text?: string; final?: boolean; error?: number }
 export interface HifzSpeechBridge {
   available(): Promise<{ available: boolean; sharedRecording?: boolean }>;
-  start(options?: { record?: boolean; preferOffline?: boolean; background?: boolean }): Promise<void>;
+  start(options?: { record?: boolean; preferOffline?: boolean; background?: boolean; onDevice?: boolean }): Promise<void>;
   finishRecording?(): Promise<{ data?: string; mime?: string }>;
   stop(): Promise<void>;
   addListener(event: 'result', callback: (event: SpeechEvent) => void): Promise<PluginListenerHandle>;
 }
 const bridge = registerPlugin<HifzSpeechBridge>('HifzSpeech');
+// Set only when the default recognizer heard words through the shared stream after the on-device one failed
+// (tablets): such devices start with it directly. Phones succeed on-device and never set it.
+const SHARED_DEFAULT_KEY = 'hifz-shared-default-recognizer';
+const readSharedDefault = () => { try { return localStorage.getItem(SHARED_DEFAULT_KEY) === '1'; } catch { return false; } };
+const writeSharedDefault = (on: boolean) => { try { if (on) localStorage.setItem(SHARED_DEFAULT_KEY, '1'); else localStorage.removeItem(SHARED_DEFAULT_KEY); } catch { /* ignore */ } };
 
 export async function startNativeHifzSpeech(
   onText: (text: string) => void,
@@ -25,7 +30,7 @@ export async function startNativeHifzSpeech(
   let transientErrors = 0;
   // Online recognition first (works on every phone); offline only when the network is gone.
   const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
-  const startOptions = { record: !!options.record, preferOffline: !!options.record || isOffline(), background: false };
+  const startOptions = { record: !!options.record, preferOffline: !!options.record || isOffline(), background: false, onDevice: !readSharedDefault() };
   // Recording shares one capture that only on-device recognition accepts, so it stays offline.
   let timer: ReturnType<typeof setTimeout> | undefined;
   let listener: PluginListenerHandle | undefined;
@@ -34,9 +39,21 @@ export async function startNativeHifzSpeech(
   let backgroundTimer: ReturnType<typeof setTimeout> | undefined;
   // The shared capture needs the on-device Arabic model; when it is missing or stays silent,
   // keep the word tracking alive with Android's own microphone (recording keeps what was captured).
+  // Second shared-stream attempt (as on 3 December, when the tablet worked): Android's default recognizer
+  // fed by the same capture. Reached only when the on-device recognizer failed or stayed silent.
+  const trySharedDefault = () => {
+    if (!startOptions.record || heard || stopped || !startOptions.onDevice) return false;
+    clearTimeout(silenceTimer);
+    startOptions.onDevice = false;
+    emptySessions = 0; transientErrors = 0;
+    restart();
+    silenceTimer = setTimeout(() => { dropRecording(); }, options.silenceMs ?? 9000);
+    return true;
+  };
   const dropRecording = () => {
     if (!startOptions.record || heard || stopped) return false;
     clearTimeout(silenceTimer);
+    if (!startOptions.onDevice) writeSharedDefault(false);
     startOptions.record = false;
     startOptions.preferOffline = isOffline();
     // Keep recording in the background with our own capture; if Android then hears nothing, tracking wins.
@@ -70,13 +87,13 @@ export async function startNativeHifzSpeech(
   listener = await native.addListener('result', event => {
     if (stopped) return;
     if (event.error !== undefined) {
-      if (startOptions.record && !heard && [3, 5, 10, 12, 13].includes(event.error) && dropRecording()) return;
+      if (startOptions.record && !heard && [3, 5, 10, 12, 13].includes(event.error) && (trySharedDefault() || dropRecording())) return;
       // Background capture running and the recognizer goes silent or busy: release it, tracking wins.
       if (startOptions.background && [3, 5, 6, 7, 8].includes(event.error)) {
         clearTimeout(backgroundTimer); startOptions.background = false; emptySessions = 0; restart(); return;
       }
       if ((event.error === 6 || event.error === 7) && ++emptySessions < 3) { restart(); return; }
-      if ((event.error === 6 || event.error === 7) && dropRecording()) return;
+      if ((event.error === 6 || event.error === 7) && (trySharedDefault() || dropRecording())) return;
       // Offline language pack missing: retry online when the network allows it.
       if ((event.error === 12 || event.error === 13) && startOptions.preferOffline && !isOffline()) { startOptions.preferOffline = false; restart(); return; }
       if (event.error === 12 || event.error === 13) {
@@ -94,6 +111,7 @@ export async function startNativeHifzSpeech(
       return;
     }
     const text = event.text?.trim() ?? '';
+    if (text && !heard && startOptions.record && !startOptions.onDevice) writeSharedDefault(true);
     if (text) { heard = true; clearTimeout(silenceTimer); emptySessions = 0; transientErrors = 0; onText([committed, text].filter(Boolean).join(' ')); }
     if (event.final) {
       committed = [committed, text].filter(Boolean).join(' ');
@@ -102,7 +120,7 @@ export async function startNativeHifzSpeech(
   });
   try { await native.start(startOptions); }
   catch (error) { await stop(); throw error; }
-  if (startOptions.record) silenceTimer = setTimeout(() => { dropRecording(); }, options.silenceMs ?? 9000);
+  if (startOptions.record) silenceTimer = setTimeout(() => { if (!trySharedDefault()) dropRecording(); }, options.silenceMs ?? 9000);
   return stop;
 }
 

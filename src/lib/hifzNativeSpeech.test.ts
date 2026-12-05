@@ -11,7 +11,7 @@ function fakeBridge() {
   };
   return { bridge, remove, emit: (event: Parameters<typeof emit>[0]) => emit(event) };
 }
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => { vi.useRealTimers(); localStorage.clear(); });
 describe('Reconnaissance vocale Android', () => {
   it('ne tente pas la WebView ni le micro si le service Android est absent', async () => {
     const { bridge } = fakeBridge();
@@ -76,6 +76,11 @@ describe('Reconnaissance vocale Android', () => {
     expect(f.bridge.start).toHaveBeenLastCalledWith(expect.objectContaining({ record: true, preferOffline: true }));
     f.emit({ error: 13 });
     await vi.advanceTimersByTimeAsync(400);
+    // Second attempt first (tablets): default recognizer, same shared recording.
+    expect(f.bridge.start).toHaveBeenLastCalledWith(expect.objectContaining({ record: true, onDevice: false }));
+    expect(onRecordingDropped).not.toHaveBeenCalled();
+    f.emit({ error: 13 });
+    await vi.advanceTimersByTimeAsync(400);
     expect(onRecordingDropped).toHaveBeenCalledTimes(1);
     expect(onError).not.toHaveBeenCalled();
     expect(f.bridge.start).toHaveBeenLastCalledWith(expect.objectContaining({ record: false }));
@@ -84,6 +89,8 @@ describe('Reconnaissance vocale Android', () => {
     vi.useFakeTimers();
     const f = fakeBridge(), onRecordingDropped = vi.fn();
     await startNativeHifzSpeech(vi.fn(), vi.fn(), f.bridge, { record: true, onRecordingDropped, silenceMs: 1000 });
+    await vi.advanceTimersByTimeAsync(1400);
+    expect(f.bridge.start).toHaveBeenLastCalledWith(expect.objectContaining({ record: true, onDevice: false }));
     await vi.advanceTimersByTimeAsync(1400);
     expect(onRecordingDropped).toHaveBeenCalledTimes(1);
     expect(f.bridge.start).toHaveBeenLastCalledWith(expect.objectContaining({ record: false }));
@@ -101,7 +108,7 @@ describe('Reconnaissance vocale Android', () => {
     vi.useFakeTimers();
     const f = fakeBridge();
     const stop = await startNativeHifzSpeech(vi.fn(), vi.fn(), f.bridge, { record: true, silenceMs: 1000, backgroundMs: 2000 });
-    await vi.advanceTimersByTimeAsync(1400);
+    await vi.advanceTimersByTimeAsync(2400);
     expect(vi.mocked(f.bridge.start).mock.calls.at(-1)?.[0]).toMatchObject({ record: false, background: true });
     await vi.advanceTimersByTimeAsync(2400);
     expect(vi.mocked(f.bridge.start).mock.calls.at(-1)?.[0]).toMatchObject({ record: false, background: false });
@@ -111,10 +118,33 @@ describe('Reconnaissance vocale Android', () => {
     vi.useFakeTimers();
     const f = fakeBridge();
     const stop = await startNativeHifzSpeech(vi.fn(), vi.fn(), f.bridge, { record: true, silenceMs: 1000, backgroundMs: 2000 });
-    await vi.advanceTimersByTimeAsync(1400);
+    await vi.advanceTimersByTimeAsync(2400);
     f.emit({ text: 'بسم الله' });
     await vi.advanceTimersByTimeAsync(2400);
     expect(vi.mocked(f.bridge.start).mock.calls.at(-1)?.[0]).toMatchObject({ background: true });
     await stop();
+  });
+  it('commence par la reconnaissance intégrée au téléphone avec l’enregistrement partagé', async () => {
+    const f = fakeBridge();
+    await startNativeHifzSpeech(vi.fn(), vi.fn(), f.bridge, { record: true });
+    expect(f.bridge.start).toHaveBeenCalledWith(expect.objectContaining({ record: true, onDevice: true }));
+  });
+  it('retient la seconde tentative quand elle entend des mots, et y renonce si elle échoue ensuite', async () => {
+    vi.useFakeTimers();
+    let f = fakeBridge();
+    let stop = await startNativeHifzSpeech(vi.fn(), vi.fn(), f.bridge, { record: true, silenceMs: 1000 });
+    f.emit({ error: 13 });
+    await vi.advanceTimersByTimeAsync(400);
+    f.emit({ text: 'بسم الله' });
+    await stop();
+    f = fakeBridge();
+    stop = await startNativeHifzSpeech(vi.fn(), vi.fn(), f.bridge, { record: true, silenceMs: 1000 });
+    expect(f.bridge.start).toHaveBeenLastCalledWith(expect.objectContaining({ record: true, onDevice: false }));
+    await vi.advanceTimersByTimeAsync(1400);
+    expect(f.bridge.start).toHaveBeenLastCalledWith(expect.objectContaining({ record: false }));
+    await stop();
+    f = fakeBridge();
+    await startNativeHifzSpeech(vi.fn(), vi.fn(), f.bridge, { record: true });
+    expect(f.bridge.start).toHaveBeenLastCalledWith(expect.objectContaining({ onDevice: true }));
   });
 });

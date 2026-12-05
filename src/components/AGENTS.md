@@ -2,3 +2,4 @@
 - HifzMushafPage uses bundled official Medina rows and measured font fitting; never reflow Quran words to fit a screen.
 - Spoken detection uses a separate spelling index, preserves ambiguous choices, and navigates using the result's own surah, verse and page.
 - Hifz Mushaf pages keep a book-like aspect ratio and centre short lines (pages 1–2, surah endings) so words stay grouped for visual memorization.
+- HifzMushafPage refits the font after every render and on font loads, because revealed words and thematic bands widen lines and overflowed the frame on TV.

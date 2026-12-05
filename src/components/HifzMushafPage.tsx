@@ -14,12 +14,10 @@ export function HifzMushafPage<T extends HifzPageWord>({ page, items, renderWord
   const lines = useHafsMedinaWordLines(page, true);
   const rows = lines ? getMushafOpeningRows(lines) : [];
   const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element || !rows.length) return;
-    let cancelled = false;
-    const fit = () => {
-      if (cancelled) return;
+  const fitRef = useRef<() => void>(() => undefined);
+  fitRef.current = () => {
+      const element = ref.current;
+      if (!element || !rows.length) return;
       element.style.setProperty('--hifz-font', '32px');
       const rowHeight = element.clientHeight / rows.length;
       const minimum = Math.min(8, rowHeight / 1.75);
@@ -48,13 +46,21 @@ export function HifzMushafPage<T extends HifzPageWord>({ page, items, renderWord
         const natural = content.scrollWidth;
         content.dataset.short = page <= 2 || natural < line.clientWidth * 0.72 ? 'true' : '';
       });
-    };
-    fit();
+  };
+  // Refit after every render: revealed words and their thematic bands change the line widths
+  // (they overflowed the frame on the TV once a passage was coloured).
+  useLayoutEffect(() => { fitRef.current(); });
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    let frame = 0;
+    const fit = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => fitRef.current()); };
     void document.fonts.ready.then(fit);
+    document.fonts.addEventListener?.('loadingdone', fit);
     const observer = new ResizeObserver(fit);
     observer.observe(element);
-    return () => { cancelled = true; observer.disconnect(); };
-  }, [items, lines, rows.length, page]);
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); document.fonts.removeEventListener?.('loadingdone', fit); };
+  }, []);
 
   return <article className="hifz-mushaf-page border-2 border-accent bg-card p-2" aria-label={`Page ${page}`}>
     <div ref={ref} className="hifz-mushaf-lines font-mushaf-hafs" dir="rtl">

@@ -14,3 +14,6 @@
 - [ ] Essai du navigateur Android après publication : le micro se libère tout seul si l'enregistrement bloque le suivi.
 - [ ] iPhone : diction clavier à essayer sur un vrai appareil.
 - [ ] Mémorisation Android : affichage des versets maintenu avec l'enregistrement activé (correctif 4 déc., à confirmer sur le téléphone de l'utilisateur).
+- [ ] Tablette Android 13 (APK) : seconde tentative suivi + enregistrement (5 déc.), à confirmer après publication ; le téléphone garde sa version.
+- [ ] Box TV : suivi + enregistrement ensemble, en attente de sa version d'Android.
+- [x] Page de mémorisation recadrée : les lignes ne débordent plus du cadre (5 déc.).

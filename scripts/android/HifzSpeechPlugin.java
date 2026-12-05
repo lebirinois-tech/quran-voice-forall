@@ -143,6 +143,8 @@ public class HifzSpeechPlugin extends Plugin {
     private void begin(PluginCall call) {
         boolean record = Boolean.TRUE.equals(call.getBoolean("record", false)) && sharedCaptureSupported();
         boolean preferOffline = Boolean.TRUE.equals(call.getBoolean("preferOffline", false));
+        // false = second attempt for tablets: the default recognizer fed by the shared stream (3 December behaviour).
+        final boolean allowOnDevice = !Boolean.FALSE.equals(call.getBoolean("onDevice", true));
         // Background recording: keep our own capture running while Android's recognizer uses its microphone.
         boolean background = !record && Boolean.TRUE.equals(call.getBoolean("background", false));
         getActivity().runOnUiThread(() -> {
@@ -162,7 +164,7 @@ public class HifzSpeechPlugin extends Plugin {
                 }
                 // The shared stream is honoured by Android's on-device recognizer; the default service of
                 // some phones (non-Google voice services) ignores it and then hears nothing while recording.
-                final boolean onDevice = readSide != null && Build.VERSION.SDK_INT >= 33
+                final boolean onDevice = allowOnDevice && readSide != null && Build.VERSION.SDK_INT >= 33
                     && SpeechRecognizer.isOnDeviceRecognitionAvailable(getContext());
                 final Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
                 SpeechRecognizer created = null;
