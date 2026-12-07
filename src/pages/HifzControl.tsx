@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Mic, Square, RotateCcw, Loader2, Download, Trash2 } from 'lucide-react';
+import { ArrowLeft, Mic, Square, RotateCcw, Loader2, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { surahs } from '@/data/surahs';
 import { hafsDisplayText } from '@/lib/hafsDisplay';
@@ -31,6 +31,7 @@ import { isAppleTouchDevice } from '@/lib/appleDevice';
 import { hifzInputMode, shouldReleaseRecordingForTracking } from '@/lib/hifzInputMode';
 import { DictationField } from '@/components/DictationField';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { RecordingEffectsPlayer } from '@/components/RecordingEffectsPlayer';
 
 interface Word extends HifzPageWord { html: string }
 
@@ -169,12 +170,6 @@ const HifzControl = () => {
       mediaRef.current = null;
     }
   }, []);
-  const keepAudio = () => {
-    if (!audioUrl) return;
-    const a = document.createElement('a'); a.href = audioUrl; a.download = `controle-hifz-sourate-${surah}-${from}-${to}.${audioExt}`; a.click();
-    toast.success(L('Enregistrement conservé sur l’appareil','تم حفظ التسجيل على الجهاز','Recording saved on the device'));
-  };
-
   useEffect(() => { loadHifzCorpus().then(setCorpus).catch(() => setLoadError('Le texte ne peut pas être chargé. Reconnectez-vous puis réessayez.')); }, []);
   useEffect(() => { loadMedinaPages().then(setMedinaPages).catch(() => setLoadError('Les pages ne peuvent pas être chargées. Reconnectez-vous une fois puis réessayez.')); }, []);
   useEffect(() => {
@@ -588,7 +583,7 @@ const HifzControl = () => {
             <p className="text-sm font-semibold">{L('Meilleur résultat','أفضل نتيجة','Best result')} : <span className="text-primary">{best.score}%</span> · {best.correct} {L('justes','صحيحة','correct')}, {best.wrong} {L('erronés','خاطئة','wrong')}, {best.missed} {L('oubliés','منسية','missed')} · {new Date(best.date).toLocaleDateString(lang === 'ar' ? 'ar' : lang === 'en' ? 'en' : 'fr')}</p>
             {bestUrl && <>
               <p className="text-xs text-muted-foreground">{L('Écouter ma meilleure récitation','الاستماع إلى أفضل تلاوة لي','Listen to my best recitation')}</p>
-              <audio controls src={bestUrl} className="w-full" />
+              <RecordingEffectsPlayer src={bestUrl} filename={`meilleure-recitation-${surah}.${best.audio?.type === 'audio/wav' ? 'wav' : best.audio?.type === 'audio/mp4' ? 'm4a' : 'webm'}`} />
               <Button size="sm" variant="outline" className="gap-2" onClick={() => { void deleteHifzBestAudio(best.key).then(() => setBest({ ...best, audio: undefined })); }}><Trash2 className="h-4 w-4" /> {L('Supprimer l’audio','حذف التسجيل','Delete audio')}</Button>
             </>}
           </div>
@@ -597,9 +592,8 @@ const HifzControl = () => {
         {audioUrl && !listening && !recordingTail && (
           <div className="rounded-lg border border-border bg-card p-3 space-y-2">
             <p className="text-sm font-semibold">{L('Réécouter votre récitation','استمع لتلاوتك','Listen to your recitation')}</p>
-            <audio controls src={audioUrl} className="w-full" />
+            <RecordingEffectsPlayer src={audioUrl} filename={`controle-hifz-sourate-${surah}-${from}-${to}.${audioExt}`} />
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={keepAudio} className="gap-2"><Download className="h-4 w-4" /> {L('Conserver','حفظ','Keep')}</Button>
               <Button size="sm" variant="outline" onClick={() => { clearAudio(); toast.success(L('Enregistrement effacé','تم حذف التسجيل','Recording deleted')); }} className="gap-2"><Trash2 className="h-4 w-4" /> {L('Effacer','حذف','Delete')}</Button>
             </div>
           </div>
@@ -611,9 +605,8 @@ const HifzControl = () => {
               <DialogTitle>{L('Fin de la récitation','انتهت التلاوة','Recitation finished')}</DialogTitle>
               <DialogDescription>{finished ? `${score}% ${L('de justesse','نسبة الصواب','accuracy')} · ` : ''}{L('Écoutez votre enregistrement, puis conservez-le ou supprimez-le.','استمع إلى تسجيلك ثم احفظه أو احذفه.','Listen to your recording, then keep or delete it.')}</DialogDescription>
             </DialogHeader>
-            {audioUrl && <audio controls autoPlay={false} src={audioUrl} className="w-full" aria-label={L('Écouter l’enregistrement','الاستماع إلى التسجيل','Listen to the recording')} />}
+            {audioUrl && <RecordingEffectsPlayer src={audioUrl} filename={`controle-hifz-sourate-${surah}-${from}-${to}.${audioExt}`} onKeep={() => setEndMenuOpen(false)} />}
             <DialogFooter className="flex-row flex-wrap justify-center gap-2 sm:justify-center">
-              <Button onClick={() => { keepAudio(); setEndMenuOpen(false); }} className="gap-2"><Download className="h-4 w-4" /> {L('Conserver','حفظ','Keep')}</Button>
               <Button variant="destructive" onClick={() => { clearAudio(); setEndMenuOpen(false); toast.success(L('Enregistrement effacé','تم حذف التسجيل','Recording deleted')); }} className="gap-2"><Trash2 className="h-4 w-4" /> {L('Supprimer','حذف','Delete')}</Button>
               <Button variant="outline" onClick={() => setEndMenuOpen(false)}>{L('Fermer','إغلاق','Close')}</Button>
             </DialogFooter>
