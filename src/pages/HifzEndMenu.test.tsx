@@ -22,6 +22,7 @@ vi.mock('@/lib/hifzBest', () => ({ getHifzBest: vi.fn(async () => undefined), pu
 vi.mock('@/components/HifzMushafPage', () => ({ HifzMushafPage: () => null }));
 vi.mock('@/components/HifzPlanDashboard', () => ({ HifzPlanDashboard: () => null }));
 vi.mock('@/components/RecitationDetector', () => ({ RecitationDetector: () => null }));
+vi.mock('@/lib/recordingMp3', () => ({ recordingToMp3: vi.fn(async () => new Blob(['mp3'], { type: 'audio/mpeg' })), recordingMp3Filename: () => 'recitation.mp3' }));
 vi.mock('@/lib/hifzPlan', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/hifzPlan')>();
   return { ...actual, loadHifzCorpus: async () => JSON.parse(readFileSync('public/data/quran-hafs-fr.json', 'utf8')) };
@@ -63,7 +64,7 @@ it('à la fin de la plage récitée, le menu écouter / conserver / supprimer s�
   const menu = await screen.findByRole('dialog', {}, { timeout: 4000 });
   expect(menu).toHaveTextContent('Fin de la récitation');
   expect(menu.querySelector('audio')).not.toBeNull();
-  expect(screen.getByRole('button', { name: 'Conserver' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Conserver MP3' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });

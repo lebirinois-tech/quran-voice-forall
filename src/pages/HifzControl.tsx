@@ -32,6 +32,7 @@ import { hifzInputMode, shouldReleaseRecordingForTracking } from '@/lib/hifzInpu
 import { DictationField } from '@/components/DictationField';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { RecordingEffectsPlayer } from '@/components/RecordingEffectsPlayer';
+import { recordingToMp3 } from '@/lib/recordingMp3';
 
 interface Word extends HifzPageWord { html: string }
 
@@ -102,6 +103,8 @@ const HifzControl = () => {
   const mediaRef = useRef<MediaRecorder | null>(null);
   const closeRecordingRef = useRef<(() => void) | null>(null);
   const [recordingTail, setRecordingTail] = useState(false);
+  const [recordingProcessing, setRecordingProcessing] = useState(false);
+  const recordingRequestRef = useRef(0);
   // APK on Android 13+: one native capture feeds both the recognizer and the recording.
   const nativeRecordRef = useRef(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -132,9 +135,26 @@ const HifzControl = () => {
   recordAudioRef.current = recordAudio;
   const toggleRecordAudio = (v: boolean) => { recordAudioRef.current = v; setRecordAudio(v); try { localStorage.setItem('hifz-record-audio', v ? '1' : '0'); } catch { /* ignore */ } };
   const clearAudio = useCallback(() => {
+    recordingRequestRef.current++;
+    setRecordingProcessing(false);
     if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
     audioUrlRef.current = null; setAudioUrl(null); audioBlobRef.current = null;
   }, []);
+  const acceptRecording = async (original: Blob, extension: string) => {
+    const request = ++recordingRequestRef.current;
+    setRecordingProcessing(true);
+    let blob = original;
+    try { blob = await recordingToMp3(original); extension = 'mp3'; }
+    catch {
+      if (mountedRef.current && request === recordingRequestRef.current) toast.error(L('Conversion MP3 impossible : l’original est conservé pour ne pas perdre votre récitation.','تعذّر التحويل إلى MP3: حُفظ التسجيل الأصلي حتى لا تضيع تلاوتك.','MP3 conversion failed: the original recording is kept so your recitation is not lost.'));
+    }
+    if (!mountedRef.current || request !== recordingRequestRef.current) return;
+    audioBlobRef.current = blob;
+    const url = URL.createObjectURL(blob);
+    if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
+    audioUrlRef.current = url; setAudioExt(extension); setAudioUrl(url);
+    setRecordingProcessing(false);
+  };
   const startAudioCapture = async () => {
     try {
       if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) return;
@@ -147,10 +167,7 @@ const HifzControl = () => {
       mr.onstop = () => {
         stream.getTracks().forEach(t => t.stop());
         if (chunks.length && mountedRef.current) {
-          const blob = new Blob(chunks, { type: mime }); audioBlobRef.current = blob;
-          const url = URL.createObjectURL(blob);
-          if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
-          audioUrlRef.current = url; setAudioExt(mime === 'audio/mp4' ? 'm4a' : 'webm'); setAudioUrl(url);
+          void acceptRecording(new Blob(chunks, { type: mime }), mime === 'audio/mp4' ? 'm4a' : 'webm');
         }
       };
       mediaRef.current = mr; mr.start();
@@ -219,14 +236,14 @@ const HifzControl = () => {
   }, [best]);
   // Keep the best attempt (score + recording) once the recording tail has been flushed.
   useEffect(() => {
-    if (!finished || listening || recordingTail || bestSavedRef.current) return;
+    if (!finished || listening || recordingTail || recordingProcessing || bestSavedRef.current) return;
     bestSavedRef.current = true;
     const audio = audioBlobRef.current ?? undefined;
     if (!isBetterAttempt(best ?? undefined, score, !!audio)) return;
     const rec: HifzBest = { key: bestKey, score, date: new Date().toISOString(), audio,
       correct: status.filter(s => s === 'ok' || s === 'approx').length, wrong: status.filter(s => s === 'wrong').length, missed: status.filter(s => s === 'missed').length };
     putHifzBest(rec).then(() => { setBest(rec); toast.success(L('Nouveau meilleur résultat enregistré','تم حفظ أفضل نتيجة جديدة','New best result saved')); }).catch(() => undefined);
-  }, [finished, listening, recordingTail, best, score, status, bestKey]);
+  }, [finished, listening, recordingTail, recordingProcessing, audioUrl, best, score, status, bestKey]);
 
   useEffect(() => {
     if (!audioUrl || listening || recordingTail || endMenuShownRef.current === audioUrl) return;
@@ -267,12 +284,9 @@ const HifzControl = () => {
       setRecordingTail(true);
       // Keep the 1.5 s tail so the last word is not cut, then collect the shared recording.
       setTimeout(() => {
-        void finishNativeHifzRecording().then(blob => {
+        void finishNativeHifzRecording().then(async blob => {
           if (!blob || !mountedRef.current) return;
-          audioBlobRef.current = blob;
-          const url = URL.createObjectURL(blob);
-          if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
-          audioUrlRef.current = url; setAudioExt('wav'); setAudioUrl(url);
+          await acceptRecording(blob, 'wav');
         }).catch(() => undefined).finally(() => { if (mountedRef.current) setRecordingTail(false); });
       }, 1500);
     }
@@ -282,7 +296,7 @@ const HifzControl = () => {
   }, [stopAudioCapture, transcript, dictationMode]);
 
   const start = async () => {
-    if (!speechAvailable || starting || recordingTail || !words.length) return;
+    if (!speechAvailable || starting || recordingTail || recordingProcessing || !words.length) return;
     reset();
     setSpeechError('');
     // iPhone / iPad: the keyboard dictation field below takes the recitation.
@@ -583,7 +597,7 @@ const HifzControl = () => {
             <p className="text-sm font-semibold">{L('Meilleur résultat','أفضل نتيجة','Best result')} : <span className="text-primary">{best.score}%</span> · {best.correct} {L('justes','صحيحة','correct')}, {best.wrong} {L('erronés','خاطئة','wrong')}, {best.missed} {L('oubliés','منسية','missed')} · {new Date(best.date).toLocaleDateString(lang === 'ar' ? 'ar' : lang === 'en' ? 'en' : 'fr')}</p>
             {bestUrl && <>
               <p className="text-xs text-muted-foreground">{L('Écouter ma meilleure récitation','الاستماع إلى أفضل تلاوة لي','Listen to my best recitation')}</p>
-              <RecordingEffectsPlayer src={bestUrl} filename={`meilleure-recitation-${surah}.${best.audio?.type === 'audio/wav' ? 'wav' : best.audio?.type === 'audio/mp4' ? 'm4a' : 'webm'}`} />
+              <RecordingEffectsPlayer src={bestUrl} filename={`meilleure-recitation-${surah}.mp3`} />
               <Button size="sm" variant="outline" className="gap-2" onClick={() => { void deleteHifzBestAudio(best.key).then(() => setBest({ ...best, audio: undefined })); }}><Trash2 className="h-4 w-4" /> {L('Supprimer l’audio','حذف التسجيل','Delete audio')}</Button>
             </>}
           </div>
@@ -647,12 +661,13 @@ const HifzControl = () => {
       {tab === 'control' && <div className="fixed inset-x-0 bottom-0 z-20 flex flex-wrap justify-center gap-3 border-t border-border bg-background p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {listening && <p role="status" className="w-full text-center font-semibold text-primary">{score}% de justesse · {status.filter(s => s !== 'pending').length}/{words.length} mots</p>}
         {recordingTail && <p role="status" className="w-full text-center text-sm text-muted-foreground">Fin de l’enregistrement…</p>}
+        {recordingProcessing && <p role="status" className="w-full text-center text-sm text-muted-foreground">{L('Préparation du MP3…','جارٍ إعداد MP3…','Preparing MP3…')}</p>}
         {listening ? (
           <Button variant="destructive" onClick={stop} className="h-11 gap-2 px-3"><Square /> Terminer</Button>
         ) : (
-          <Button onClick={start} disabled={!speechAvailable || !words.length || starting || recordingTail} className="h-11 gap-2 px-3">{starting ? <Loader2 className="animate-spin" /> : <Mic />} Commencer</Button>
+          <Button onClick={start} disabled={!speechAvailable || !words.length || starting || recordingTail || recordingProcessing} className="h-11 gap-2 px-3">{starting ? <Loader2 className="animate-spin" /> : <Mic />} Commencer</Button>
         )}
-        <Button variant="outline" onClick={reset} disabled={listening || starting || recordingTail} className="h-11 gap-2 px-3"><RotateCcw /> Recommencer</Button>
+        <Button variant="outline" onClick={reset} disabled={listening || starting || recordingTail || recordingProcessing} className="h-11 gap-2 px-3"><RotateCcw /> Recommencer</Button>
       </div>}
     </div>
   );

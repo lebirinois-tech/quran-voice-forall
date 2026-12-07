@@ -3,6 +3,7 @@ import { Download, Loader2, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { applyRecordingEffect, type RecordingEffect } from '@/lib/recordingEffects';
+import { recordingMp3Filename, recordingToMp3 } from '@/lib/recordingMp3';
 import { useAppLang } from '@/lib/i18n';
 import { toast } from 'sonner';
 
@@ -44,19 +45,31 @@ export function RecordingEffectsPlayer({ src, filename, onKeep }: { src: string;
       }
     } finally { if (id === request.current) setBusy(false); }
   };
-  const keep = () => {
-    const link = document.createElement('a'); link.href = rendered ?? src;
-    link.download = rendered ? `${filename.replace(/\.[^.]+$/, '')}-${effect}.wav` : filename;
-    link.click();
-    toast.success(L('Enregistrement conservé sur l’appareil','تم حفظ التسجيل على الجهاز','Recording saved on the device'));
-    onKeep?.();
+  const keep = async () => {
+    const id = ++request.current;
+    setBusy(true);
+    try {
+      const response = await fetch(rendered ?? src);
+      if (!response.ok) throw new Error('Recording unavailable');
+      const mp3 = await recordingToMp3(await response.blob());
+      if (id !== request.current) return;
+      const url = URL.createObjectURL(mp3);
+      const link = document.createElement('a'); link.href = url;
+      link.download = recordingMp3Filename(filename, effect);
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      toast.success(L('Enregistrement MP3 conservé sur l’appareil','تم حفظ تسجيل MP3 على الجهاز','MP3 recording saved on the device'));
+      onKeep?.();
+    } catch {
+      if (id === request.current) toast.error(L('Impossible de créer le MP3. Votre enregistrement reste disponible pour réessayer.','تعذّر إنشاء MP3. التسجيل محفوظ ويمكنك المحاولة مجددًا.','Could not create the MP3. Your recording is still available to retry.'));
+    } finally { if (id === request.current) setBusy(false); }
   };
   return <div className="space-y-2">
     <audio ref={audio} controls src={rendered ?? src} className="w-full" aria-label={L('Écouter l’enregistrement','الاستماع إلى التسجيل','Listen to the recording')} />
     <p className="text-sm font-medium">{L('Appliquer un effet','تطبيق تأثير','Apply an effect')}</p>
     <div className="flex items-center gap-2">
       <SlidersHorizontal className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <Select value={effect} onValueChange={value => void choose(value as RecordingEffect)}>
+      <Select disabled={busy} value={effect} onValueChange={value => void choose(value as RecordingEffect)}>
         <SelectTrigger aria-label={L('Appliquer un effet','تطبيق تأثير','Apply an effect')} className="min-w-0 flex-1"><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="none">{L('Sans effet (original)','بدون تأثير (الأصلي)','No effect (original)')}</SelectItem>
@@ -68,6 +81,6 @@ export function RecordingEffectsPlayer({ src, filename, onKeep }: { src: string;
       </Select>
       {busy && <Loader2 role="status" aria-label={L('Application de l’effet','تطبيق التأثير','Applying effect')} className="h-4 w-4 animate-spin" />}
     </div>
-    <Button size="sm" disabled={busy} onClick={keep} className="gap-2"><Download className="h-4 w-4" />{L('Conserver','حفظ','Keep')}</Button>
+    <Button size="sm" disabled={busy} onClick={() => void keep()} className="gap-2">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}{L('Conserver','حفظ','Keep')} MP3</Button>
   </div>;
 }
