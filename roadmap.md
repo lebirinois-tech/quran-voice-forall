@@ -17,3 +17,4 @@
 - [ ] Tablette Android 13 (APK) : seconde tentative suivi + enregistrement (5 déc.), à confirmer après publication ; le téléphone garde sa version.
 - [x] Box TV : le suivi et l'enregistrement ensemble ne sont pas demandés (choix de l'utilisateur, 5 déc.) ; le cadrage de la page reste corrigé.
 - [x] Page de mémorisation recadrée : les lignes ne débordent plus du cadre (5 déc.).
+- [x] Mémorisation « Plage de pages » : choix de la sourate quand une page en contient plusieurs (591 = At-Tariq / Al-A'la vérifié ; masqué sur page à une seule sourate) ; 147 tests réussis ; publication web demandée le 7 décembre 2026.
