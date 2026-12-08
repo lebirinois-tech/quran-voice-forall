@@ -12,7 +12,7 @@ import { useVoiceCommands } from '@/hooks/useVoiceCommands';
 import { useAppSettings } from '@/hooks/useAppSettings';
 import { useAuth } from '@/hooks/useAuth';
 import { useReadingProgress } from '@/hooks/useReadingProgress';
-import { surahs, surahPageStart, juzMapping } from '@/data/surahs';
+import { surahs, surahPageStart, juzMapping, juzReaderUrl } from '@/data/surahs';
 import { toast } from 'sonner';
 import { Search, BookOpen, FileText, Layers, Download, User, LogIn, LogOut, History, RefreshCw, Music, RotateCcw, Smartphone, Apple } from 'lucide-react';
 import { useUpdateCheck } from '@/components/UpdatePrompt';
@@ -114,8 +114,9 @@ const Index = () => {
 
   const handleNavigateToJuz = (juzNum: number) => {
     const juz = juzMapping[juzNum];
-    if (juz) {
-      navigate(`/surah/${juz.surah}`);
+    const juzUrl = juzReaderUrl(juzNum);
+    if (juz && juzUrl) {
+      navigate(juzUrl);
       toast.success(`${t('navToJuz')} ${juzNum} - ${juz.name}`);
     } else {
       toast.error(t('invalidJuz'));

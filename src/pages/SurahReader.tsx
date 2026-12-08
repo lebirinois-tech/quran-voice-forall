@@ -4,8 +4,8 @@ import { VerseSelectionActions } from '@/components/VerseSelectionActions';
 import { RecitationDetector } from '@/components/RecitationDetector';
 import { verseSearchUrl, type SearchVerse } from '@/lib/quranSearch';
 import type { QuranLocation } from '@/lib/recitationSession';
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Header } from '@/components/Header';
 import { VerseCard } from '@/components/VerseCard';
 import { VerseRecorder } from '@/components/VerseRecorder';
@@ -29,7 +29,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useReadingProgress } from '@/hooks/useReadingProgress';
 import { saveLocalReadingPosition } from '@/lib/readingPosition';
 import { getJuzColors } from '@/lib/juzColors';
-import { surahs, Surah, juzMapping, getVersePage, getFirstVerseOfPage, getJuzForVerse, type Verse } from '@/data/surahs';
+import { surahs, Surah, juzMapping, juzReaderUrl, JUZ_START_PAGES, getVersePage, getFirstVerseOfPage, getJuzForVerse, type Verse } from '@/data/surahs';
 import { toast } from 'sonner';
 import { Loader2, FileText, Layers, Play, BookOpen, Headphones, Search, Home, GraduationCap } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -56,14 +56,6 @@ const PAGE_START_MAP: [number, number][] = [
   [603, 109], [604, 112],
 ];
 
-/** Page de début de chaque Juz dans le Mushaf de Médine (604 pages). */
-const JUZ_START_PAGES: Record<number, number> = {
-  1: 1, 2: 22, 3: 42, 4: 62, 5: 82, 6: 102, 7: 121, 8: 142, 9: 162, 10: 182,
-  11: 201, 12: 222, 13: 242, 14: 262, 15: 282, 16: 302, 17: 322, 18: 342,
-  19: 362, 20: 382, 21: 402, 22: 422, 23: 442, 24: 462, 25: 482, 26: 502,
-  27: 522, 28: 542, 29: 562, 30: 582,
-};
-
 
 
 const SurahReader = () => {
@@ -71,6 +63,8 @@ const SurahReader = () => {
   const navigate = useNavigate();
   const { surahNumber } = useParams<{ surahNumber: string }>();
   const [searchParams] = useSearchParams();
+  // Change à chaque demande « Aller », même vers la même page : permet d'y revenir après un défilement.
+  const { key: locationKey } = useLocation();
   const [surah, setSurah] = useState<Surah | null>(null);
   const [selection, setSelection] = useState<VerseSelection | null>(null);
   const handleSelectVerse = useCallback((location: QuranLocation) => {
@@ -253,7 +247,7 @@ const SurahReader = () => {
         scrollToElement(`verse-${targetVerse.number}`);
       }
     }
-  }, [searchParams, verses, isMushafImageMode, num]);
+  }, [searchParams, verses, isMushafImageMode, num, locationKey]);
 
   // Save last reading position locally for everyone (offline, no account needed)
   useEffect(() => {
@@ -309,7 +303,9 @@ const SurahReader = () => {
       setManualAudioPageRequest(pageNum);
     }
     navigate(`/surah/${targetSurah}?page=${pageNum}`);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // En mode Versets, la vue défile vers le premier verset de la page demandée :
+    // remonter en haut annulait ce défilement et laissait le lecteur au verset 1.
+    if (isMushafImageMode) window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleNavigateToPage = (pageNum: number) => {
@@ -327,6 +323,11 @@ const SurahReader = () => {
     const page = JUZ_START_PAGES[juzNum];
     if (!juz || !page) return;
 
+    if (!isMushafImageMode) {
+      // Mode Versets : ouvrir le verset exact où commence le Juz.
+      navigate(juzReaderUrl(juzNum)!);
+      return;
+    }
     // La page est la référence unique en vue Mushaf. Ajouter aussi un verset
     // faisait entrer les deux destinations en concurrence lors du changement.
     navigateToMushafPage(page, `Juz ${juzNum} — ${juz.name} (page ${page})`);
@@ -377,6 +378,23 @@ const SurahReader = () => {
     const wanted = pageParam ? parseInt(pageParam) : NaN;
     setVersePageNum(available.includes(wanted) ? wanted : available[0]);
   }, [isPagedVerseView, versePageGroups, versePageNum, searchParams]);
+
+  // Une demande « Aller » (page, Juz ou verset) dans la sourate déjà ouverte :
+  // afficher la page demandée, une seule fois par demande pour laisser ensuite
+  // les flèches tourner les pages librement.
+  const appliedLocationKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isPagedVerseView || versePageGroups.length === 0) return;
+    if (appliedLocationKeyRef.current === locationKey) return;
+    const verseParam = parseInt(searchParams.get('verse') ?? '');
+    const pageParam = parseInt(searchParams.get('page') ?? '');
+    const target =
+      versePageGroups.find(([, vs]) => vs.some((v) => v.number === verseParam))?.[0] ??
+      versePageGroups.find(([p]) => p === pageParam)?.[0];
+    if (target === undefined) return;
+    appliedLocationKeyRef.current = locationKey;
+    setVersePageNum(target);
+  }, [isPagedVerseView, versePageGroups, searchParams, locationKey]);
 
   // Suit la lecture audio : bascule automatiquement sur la page du verset en cours
   useEffect(() => {
