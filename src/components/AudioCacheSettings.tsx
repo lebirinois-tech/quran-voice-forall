@@ -134,13 +134,13 @@ export const AudioCacheSettings = () => {
   ];
 
   return (
-    <div className="space-y-3">
+    <div className="min-w-0 space-y-3">
       <Label className="text-foreground flex items-center gap-2 text-sm font-semibold">
         <Wifi className="h-3.5 w-3.5 text-primary" />
         {t('offlineDownload')}
       </Label>
 
-      <Button size="sm" className="w-full text-xs" onClick={handleDownloadEverything} disabled={isDownloading}>
+      <Button size="sm" className="h-auto w-full whitespace-normal break-words py-2 text-xs leading-relaxed" onClick={handleDownloadEverything} disabled={isDownloading}>
         <Download className="h-3.5 w-3.5 mr-1" />
         {lbl('Tout télécharger : texte, 3 Tafsirs, traductions et tous les audios (~5 Go)', 'تحميل الكل: النص والتفاسير الثلاثة والترجمات وكل التلاوات (~5 جيجا)', 'Download everything: text, 3 Tafsirs, translations and all audio (~5 GB)')}
       </Button>

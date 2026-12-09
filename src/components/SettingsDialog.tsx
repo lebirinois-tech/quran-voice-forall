@@ -186,7 +186,7 @@ export const SettingsDialog = ({
         </Button>
       </DialogTrigger>
       <DialogContent
-        className="z-[120] sm:max-w-md bg-card border-border max-h-[85vh] overflow-y-auto"
+        className="z-[120] w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] sm:max-w-md bg-card border-border max-h-[85dvh] overflow-y-auto overflow-x-hidden p-4 sm:p-6"
         dir={appLang === 'ar' ? 'rtl' : 'ltr'}
       >
         <DialogHeader>
@@ -196,7 +196,7 @@ export const SettingsDialog = ({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
+        <div className="min-w-0 space-y-4 py-2">
           {/* Langue de l'application */}
           <div className="space-y-2">
             <Label className="text-foreground flex items-center gap-2 text-sm font-semibold">
