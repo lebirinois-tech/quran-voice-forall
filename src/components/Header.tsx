@@ -53,9 +53,9 @@ export const Header = ({
         <h1 className="text-center text-lg sm:text-xl md:text-2xl font-bold text-primary-foreground whitespace-nowrap leading-tight mb-2">
           {t('appTitle')}
         </h1>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           {/* Left side */}
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3">
             <Button
               variant="ghost"
               size="icon"
@@ -79,7 +79,7 @@ export const Header = ({
           </div>
 
           {/* Right side */}
-          <div className="flex items-center gap-2">
+          <div className="flex max-w-full flex-wrap items-center gap-2">
             <AppLangSwitcher className="bg-primary-foreground/10 text-primary-foreground" />
             {onReciterChange && onBackgroundColorChange && onTextDisplayStyleChange && onFontSizeChange && (
               <SettingsDialog

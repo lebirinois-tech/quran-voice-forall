@@ -956,13 +956,13 @@ const SurahReader = () => {
                           style={{ borderColor: getJuzColors(juzNum).border }}
                         >
                           {/* Page header — sticky breadcrumb + play button */}
-                          <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b" data-juz-band={juzNum % 2 === 1 ? 'odd' : 'even'} style={{ backgroundColor: getJuzColors(juzNum).band, borderColor: getJuzColors(juzNum).border }}>
+                          <header className="sticky top-0 z-10 flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-b" data-juz-band={juzNum % 2 === 1 ? 'odd' : 'even'} style={{ backgroundColor: getJuzColors(juzNum).band, borderColor: getJuzColors(juzNum).border }}>
                             <nav
                               aria-label="Chemin"
-                              className="flex flex-1 items-center justify-center gap-1.5 text-xs text-muted-foreground min-w-0"
+                              className="flex flex-1 flex-wrap items-center justify-start gap-1.5 text-xs text-muted-foreground min-w-0"
                             >
                               <span
-                                className="font-semibold text-foreground truncate rounded-full border-2 px-2 py-0.5 shadow-sm"
+                                className="max-w-full font-semibold text-foreground truncate rounded-full border-2 px-2 py-0.5 shadow-sm"
                                 style={{ backgroundColor: 'hsl(195, 80%, 96%)', borderColor: 'hsl(43, 62%, 45%)' }}
                               >
                                 {surah.name}
@@ -994,11 +994,12 @@ const SurahReader = () => {
                               size="sm"
                               variant="outline"
                               onClick={() => setRecitationMenuOpen(true)}
-                              className="h-8 gap-1.5 rounded-full shrink-0"
+                              className="h-10 w-10 p-0 sm:h-8 sm:w-auto sm:px-3 gap-1.5 rounded-full shrink-0"
                               aria-label={t('audioMenu')}
+                              title={t('audioMenu')}
                             >
                               <Play className="h-3.5 w-3.5" />
-                              <span className="text-xs">{t('audioMenu')}</span>
+                              <span className="hidden sm:inline text-xs">{t('audioMenu')}</span>
                             </Button>
                           </header>
 
