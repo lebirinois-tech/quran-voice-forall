@@ -1,6 +1,7 @@
 import { useT } from '@/lib/i18n';
-import { selectVerse, isVerseSelected, type VerseSelection } from '@/lib/verseSelection';
+import { selectVerse, isVerseSelected, selectionSegments, type VerseSelection } from '@/lib/verseSelection';
 import { VerseSelectionActions } from '@/components/VerseSelectionActions';
+import HifzControl, { type HifzEmbedded } from './HifzControl';
 import { RecitationDetector } from '@/components/RecitationDetector';
 import { verseSearchUrl, type SearchVerse } from '@/lib/quranSearch';
 import type { QuranLocation } from '@/lib/recitationSession';
@@ -67,6 +68,7 @@ const SurahReader = () => {
   const { key: locationKey } = useLocation();
   const [surah, setSurah] = useState<Surah | null>(null);
   const [selection, setSelection] = useState<VerseSelection | null>(null);
+  const [memorize, setMemorize] = useState<Omit<HifzEmbedded, 'onClose'> | null>(null);
   const handleSelectVerse = useCallback((location: QuranLocation) => {
     setSelection(current => selectVerse(current, location));
   }, []);
@@ -1162,7 +1164,17 @@ const SurahReader = () => {
           gapMultiplier: 0, repeat: { mode: 'none', count: 1 },
           session: { start: selection.start, end: selection.end, passageCount: 1, completedPassages: 0 },
         });
+      }} onMemorize={() => {
+        if (!selection?.end) return;
+        // The microphone has one user at a time: stop the recitation and the voice commands first.
+        quranAudio.pause(); voiceCommands.disableContinuousMode();
+        setMemorize({
+          ranges: selectionSegments(selection).map(s => ({ surah: s.surah, from: s.start, to: s.end })),
+          label: `${selection.start.surah}:${selection.start.verse} — ${selection.end.surah}:${selection.end.verse}`,
+          view: isMushafImageMode ? 'pages' : 'verses',
+        });
       }} />
+      {memorize && <HifzControl embedded={{ ...memorize, onClose: () => setMemorize(null) }} />}
 
     </div>
   );

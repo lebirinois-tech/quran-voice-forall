@@ -1,6 +1,7 @@
 import { hafsDisplayText } from '@/lib/hafsDisplay';
 import { hifzPageLink } from '@/lib/hifzPages';
 import { isVerseSelected, type VerseSelection } from '@/lib/verseSelection';
+import { HifzKeptMark } from './HifzKeptMark';
 import type { QuranLocation } from '@/lib/recitationSession';
 import { useT } from '@/lib/i18n';
 import { useNavigate } from 'react-router-dom';
@@ -1204,10 +1205,11 @@ export const HafsTajweedPageView = ({
                               {word.kind === 'end' ? (
                                 <span
                                   aria-label={`Fin du verset ${word.text}`}
-                                  className="mx-[0.04em] inline-flex size-[1.22em] shrink-0 items-center justify-center rounded-full border-[0.08em] bg-background/70 align-middle font-amiri text-[0.5em] font-bold leading-none"
+                                  className="relative mx-[0.04em] inline-flex size-[1.22em] shrink-0 items-center justify-center rounded-full border-[0.08em] bg-background/70 align-middle font-amiri text-[0.5em] font-bold leading-none"
                                   style={{ borderColor: 'hsl(var(--verse-number))', color: 'hsl(var(--verse-number))' }}
                                 >
                                   {word.text.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))}
+                                  <HifzKeptMark surah={word.surah} verse={word.verse} floating />
                                 </span>
                               ) : (
                                 <span dangerouslySetInnerHTML={{ __html: html }} />
@@ -1314,10 +1316,11 @@ export const HafsTajweedPageView = ({
                     <span data-mushaf-verse-content dangerouslySetInnerHTML={{ __html: html }} />
                      <span
                       aria-label={`Fin du verset ${v.number}`}
-                      className="mx-[0.04em] inline-flex size-[1.22em] shrink-0 items-center justify-center rounded-full border-[0.08em] bg-background/70 align-middle font-amiri text-[0.5em] font-bold leading-none"
+                      className="relative mx-[0.04em] inline-flex size-[1.22em] shrink-0 items-center justify-center rounded-full border-[0.08em] bg-background/70 align-middle font-amiri text-[0.5em] font-bold leading-none"
                       style={{ borderColor: 'hsl(var(--verse-number))', color: 'hsl(var(--verse-number))' }}
                     >
                       {toArabicDigits(v.number)}
+                      <HifzKeptMark surah={section.surahNumber} verse={v.number} floating />
                     </span>{' '}
                   </span>
                 );

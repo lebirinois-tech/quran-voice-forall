@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Mic, Square, RotateCcw, Loader2, Trash2 } from 'lucide-react';
+import { ArrowLeft, Mic, Square, RotateCcw, Loader2, Trash2, X, Save, Volume2, Play, Pause } from 'lucide-react';
+import { saveHifzKept } from '@/lib/hifzKept';
 import { Button } from '@/components/ui/button';
 import { surahs } from '@/data/surahs';
 import { hafsDisplayText } from '@/lib/hafsDisplay';
@@ -10,7 +11,7 @@ import { alignRecitation, recitationScore, type WordStatus } from '@/lib/hifzMat
 import { cn } from '@/lib/utils';
 import { HifzPlanDashboard } from '@/components/HifzPlanDashboard';
 import { useHifzPlan } from '@/contexts/HifzPlanContext';
-import { createHifzEntry, reviewHifzEntry, loadHifzCorpus, scoreToGrade, type HifzCorpus } from '@/lib/hifzPlan';
+import { createHifzEntry, reviewHifzEntry, loadHifzCorpus, scoreToGrade, type HifzCorpus, type HifzRange } from '@/lib/hifzPlan';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import { Capacitor } from '@capacitor/core';
@@ -48,11 +49,14 @@ const SpeechRecognitionCtor = typeof window !== 'undefined'
   ? ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition)
   : undefined;
 
-const HifzControl = () => {
+/** Memorization opened from a passage selected in the reader: same engine, no settings, icon bar at the bottom. */
+export interface HifzEmbedded { ranges: HifzRange[]; label: string; view: 'pages' | 'verses'; onClose: () => void }
+
+const HifzControl = ({ embedded }: { embedded?: HifzEmbedded } = {}) => {
   const plan = useHifzPlan();
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'plan' ? 'plan' : 'control';
-  const entryId = params.get('entry');
+  const tab = !embedded && params.get('tab') === 'plan' ? 'plan' : 'control';
+  const entryId = embedded ? null : params.get('entry');
   const trackedEntry = plan.entries.find(e => e.id === entryId);
   const [corpus, setCorpus] = useState<HifzCorpus | null>(null);
   const [medinaPages, setMedinaPages] = useState<PackedPages | null>(null);
@@ -64,8 +68,8 @@ const HifzControl = () => {
   })();
   const [surah, setSurah] = useState(initialSurah);
   const initialPage = Number(params.get('page') ?? params.get('pageStart'));
-  const validPage = Number.isInteger(initialPage) && initialPage >= 1 && initialPage <= 604;
-  const detected = params.get('detected') === '1';
+  const validPage = !embedded && Number.isInteger(initialPage) && initialPage >= 1 && initialPage <= 604;
+  const detected = !embedded && params.get('detected') === '1';
   const [scope, setScope] = useState<'surah' | 'pages'>(validPage && !detected ? 'pages' : 'surah');
   const [pageStart, setPageStart] = useState(validPage ? initialPage : 1);
   const [pageEnd, setPageEnd] = useState(() => {
@@ -74,7 +78,7 @@ const HifzControl = () => {
   });
   const [from, setFrom] = useState(() => detected ? Math.max(1, Number(params.get('verse')) || 1) : 1);
   const [to, setTo] = useState(() => detected ? (surahs.find(s => s.number === initialSurah)?.versesCount ?? 1) : Math.min(7, surahs.find((s) => s.number === initialSurah)?.versesCount ?? 7));
-  const [mode, setMode] = useState<'verses' | 'pages'>('pages');
+  const [mode, setMode] = useState<'verses' | 'pages'>(embedded?.view ?? 'pages');
   const [listening, setListening] = useState(false);
   const [finished, setFinished] = useState(false);
   const [transcript, setTranscript] = useState('');
@@ -207,9 +211,10 @@ const HifzControl = () => {
   const [pageSurah, setPageSurah] = useState(0);
   const pageRangesAll = useMemo(() => scope === 'pages' && medinaPages ? hifzRangesForPages(medinaPages, pageStart, pageEnd) : [], [scope, medinaPages, pageStart, pageEnd]);
   const pageSurahs = useMemo(() => [...new Set(pageRangesAll.map(r => r.surah))], [pageRangesAll]);
-  const ranges = useMemo(() => trackedEntry?.ranges ?? (entryId ? [] : scope === 'pages'
+  const embeddedRanges = embedded?.ranges;
+  const ranges = useMemo(() => embeddedRanges ?? trackedEntry?.ranges ?? (entryId ? [] : scope === 'pages'
     ? pageRangesAll.filter(r => !pageSurah || !pageSurahs.includes(pageSurah) || r.surah === pageSurah)
-    : [{ surah, from, to }]), [trackedEntry, entryId, scope, pageRangesAll, pageSurah, pageSurahs, surah, from, to]);
+    : [{ surah, from, to }]), [embeddedRanges, trackedEntry, entryId, scope, pageRangesAll, pageSurah, pageSurahs, surah, from, to]);
   const words = useMemo<Word[]>(() => {
     if (!medinaPages) return [];
     const pageRange: [number, number] | undefined = trackedEntry?.pageStart && trackedEntry.pageEnd
@@ -246,7 +251,7 @@ const HifzControl = () => {
   }, [finished, listening, recordingTail, recordingProcessing, audioUrl, best, score, status, bestKey]);
 
   useEffect(() => {
-    if (!audioUrl || listening || recordingTail || endMenuShownRef.current === audioUrl) return;
+    if (embedded || !audioUrl || listening || recordingTail || endMenuShownRef.current === audioUrl) return;
     endMenuShownRef.current = audioUrl; setEndMenuOpen(true);
   }, [audioUrl, listening, recordingTail]);
   useEffect(() => { if (!audioUrl) setEndMenuOpen(false); }, [audioUrl]);
@@ -316,7 +321,7 @@ const HifzControl = () => {
   const startRef = useRef(start);
   startRef.current = start;
   // After an audio detection, open the page and continue tracking automatically (detector mic released first).
-  const [autoStart, setAutoStart] = useState(false);
+  const [autoStart, setAutoStart] = useState(!!embedded);
   useEffect(() => {
     if (!autoStart || !words.length || listening || starting) return;
     setAutoStart(false);
@@ -495,20 +500,33 @@ const HifzControl = () => {
   }, [activeGroup, listening, mode]);
 
   const select = 'h-10 rounded-md border border-input bg-background px-2 text-sm';
+  const playbackRef = useRef<HTMLAudioElement | null>(null);
+  const [playingBack, setPlayingBack] = useState(false);
+  // From the reader: keeping marks every verse of the passage in the Mushaf and stores the recording for replay.
+  const keepEmbedded = async () => {
+    if (!embedded) return;
+    try {
+      await saveHifzKept({ key: bestKey, ranges, score, date: new Date().toISOString(), audio: audioBlobRef.current ?? undefined });
+      toast.success(L('Récitation conservée : les versets sont marqués.','حُفظت التلاوة ووُسمت الآيات.','Recitation kept: the verses are marked.'));
+      embedded.onClose();
+    } catch { toast.error(L('Conservation impossible sur cet appareil.','تعذّر الحفظ على هذا الجهاز.','Could not keep it on this device.')); }
+  };
 
   return (
-    <div className="min-h-screen bg-background pb-32">
+    <div className={embedded ? 'fixed inset-0 z-[130] overflow-y-auto bg-background pb-32' : 'min-h-screen bg-background pb-32'} role={embedded ? 'dialog' : undefined} aria-label={embedded ? L('Mémorisation du passage','حفظ المقطع','Passage memorization') : undefined}>
       <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-background px-3 py-2">
-        <Button asChild variant="ghost" size="icon"><Link to="/index" aria-label="Retour"><ArrowLeft /></Link></Button>
-        <h1 className="text-base font-semibold">{L('Mémorisation','الحفظ والمراجعة','Memorization')}</h1>
+        {embedded
+          ? <Button variant="ghost" size="icon" aria-label={L('Fermer','إغلاق','Close')} onClick={embedded.onClose}><ArrowLeft /></Button>
+          : <Button asChild variant="ghost" size="icon"><Link to="/index" aria-label="Retour"><ArrowLeft /></Link></Button>}
+        <h1 className="text-base font-semibold">{L('Mémorisation','الحفظ والمراجعة','Memorization')}{embedded && <span className="font-normal text-muted-foreground"> · {embedded.label}</span>}</h1>
       </header>
 
       <section className="mx-auto max-w-3xl space-y-3 p-3">
-        <Tabs value={tab} onValueChange={value => { if (listening) return; const next = new URLSearchParams(params); if (value === 'plan') next.set('tab', 'plan'); else next.delete('tab'); setParams(next); }}>
+        <Tabs className={embedded ? 'hidden' : undefined} value={tab} onValueChange={value => { if (listening) return; const next = new URLSearchParams(params); if (value === 'plan') next.set('tab', 'plan'); else next.delete('tab'); setParams(next); }}>
           <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="control" disabled={listening}>{L('Contrôle','اختبار','Check')}</TabsTrigger><TabsTrigger value="plan" disabled={listening}>{L('Suivi & révision','المتابعة والمراجعة','Tracking & review')}</TabsTrigger></TabsList>
         </Tabs>
         {tab === 'plan' ? <HifzPlanDashboard /> : <>
-        <div className={listening ? 'hidden' : 'space-y-3'}>
+        <div className={listening || embedded ? 'hidden' : 'space-y-3'}>
         <RecitationDetector disabled={listening || starting || recordingTail} onDetected={location => {
           reset(); setScope('surah'); setMode('pages'); setSurah(location.surah); setFrom(location.verse);
           setTo(corpus?.[String(location.surah)]?.arabic.filter(v => v.page === location.page).at(-1)?.numberInSurah ?? location.verse);
@@ -577,11 +595,11 @@ const HifzControl = () => {
             <p className="text-4xl font-bold text-primary">{score}%</p>
             <p className="text-sm text-muted-foreground">{L('de justesse','نسبة الصواب','accuracy')} · {status.filter((s) => s === 'ok' || s === 'approx').length} {L('justes','صحيحة','correct')}, {status.filter((s) => s === 'wrong').length} {L('erronés','خاطئة','wrong')}, {status.filter((s) => s === 'missed').length} {L('oubliés','منسية','missed')}</p>
             <p className="mt-2 text-xs text-muted-foreground">Estimation de reconnaissance vocale, à confirmer : elle ne mesure pas la qualité du Tajweed.</p>
-            <Button className="mt-3" onClick={saveResult} disabled={reviewSaved || !plan.ready}>{reviewSaved ? L('Révision enregistrée','تم حفظ المراجعة','Review saved') : L('Enregistrer la révision','حفظ المراجعة','Save review')}</Button>
+            {!embedded && <Button className="mt-3" onClick={saveResult} disabled={reviewSaved || !plan.ready}>{reviewSaved ? L('Révision enregistrée','تم حفظ المراجعة','Review saved') : L('Enregistrer la révision','حفظ المراجعة','Save review')}</Button>}
           </div>
         )}
 
-        {!listening && !starting && (
+        {!listening && !starting && !embedded && (
           <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-3">
             <div>
               <p className="text-sm font-semibold">{L('Enregistrer ma récitation pour la réécouter','تسجيل تلاوتي للاستماع إليها','Record my recitation to listen back')}</p>
@@ -592,7 +610,7 @@ const HifzControl = () => {
           </div>
         )}
 
-        {best && !listening && (
+        {best && !listening && !embedded && (
           <div className="rounded-lg border border-primary/40 bg-primary/5 p-3 space-y-2">
             <p className="text-sm font-semibold">{L('Meilleur résultat','أفضل نتيجة','Best result')} : <span className="text-primary">{best.score}%</span> · {best.correct} {L('justes','صحيحة','correct')}, {best.wrong} {L('erronés','خاطئة','wrong')}, {best.missed} {L('oubliés','منسية','missed')} · {new Date(best.date).toLocaleDateString(lang === 'ar' ? 'ar' : lang === 'en' ? 'en' : 'fr')}</p>
             {bestUrl && <>
@@ -603,7 +621,7 @@ const HifzControl = () => {
           </div>
         )}
 
-        {audioUrl && !listening && !recordingTail && (
+        {audioUrl && !listening && !recordingTail && !embedded && (
           <div className="rounded-lg border border-border bg-card p-3 space-y-2">
             <p className="text-sm font-semibold">{L('Réécouter votre récitation','استمع لتلاوتك','Listen to your recitation')}</p>
             <RecordingEffectsPlayer src={audioUrl} filename={`controle-hifz-sourate-${surah}-${from}-${to}.${audioExt}`} />
@@ -613,7 +631,7 @@ const HifzControl = () => {
           </div>
         )}
 
-        <Dialog open={endMenuOpen && !!audioUrl && !listening && !recordingTail} onOpenChange={setEndMenuOpen}>
+        <Dialog open={endMenuOpen && !!audioUrl && !listening && !recordingTail && !embedded} onOpenChange={setEndMenuOpen}>
           <DialogContent className="max-w-sm">
             <DialogHeader>
               <DialogTitle>{L('Fin de la récitation','انتهت التلاوة','Recitation finished')}</DialogTitle>
@@ -658,7 +676,30 @@ const HifzControl = () => {
         </>}
       </section>
 
-      {tab === 'control' && <div className="fixed inset-x-0 bottom-0 z-20 flex flex-wrap justify-center gap-3 border-t border-border bg-background p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      {embedded && <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {listening && <p role="status" className="mb-2 flex items-center justify-center gap-2 text-center font-semibold text-primary"><Mic className="h-4 w-4 animate-pulse text-destructive" />{score}% · {status.filter(s => s !== 'pending').length}/{words.length}</p>}
+        {recordingTail && <p role="status" className="mb-2 text-center text-sm text-muted-foreground">{L('Fin de l’enregistrement…','جارٍ إنهاء التسجيل…','Finishing the recording…')}</p>}
+        {recordingProcessing && <p role="status" className="mb-2 text-center text-sm text-muted-foreground">{L('Préparation du MP3…','جارٍ إعداد MP3…','Preparing MP3…')}</p>}
+        {audioUrl && <audio ref={playbackRef} src={audioUrl} className="hidden" onPlay={() => setPlayingBack(true)} onPause={() => setPlayingBack(false)} onEnded={() => setPlayingBack(false)} />}
+        <div className="flex items-center justify-center gap-4">
+          {listening ? (
+            <Button variant="destructive" size="icon" className="h-12 w-12 rounded-full" onClick={stop} aria-label={L('Terminer','إنهاء','Finish')} title={L('Terminer','إنهاء','Finish')}><Square /></Button>
+          ) : <>
+            <Button variant="outline" size="icon" className="h-12 w-12 rounded-full" onClick={() => { clearAudio(); embedded.onClose(); }} aria-label={L('Effacer et fermer','حذف وإغلاق','Delete and close')} title={L('Effacer','حذف','Delete')}><X /></Button>
+            <Button variant="outline" size="icon" className="h-12 w-12 rounded-full" onClick={start} disabled={!speechAvailable || !words.length || starting || recordingTail || recordingProcessing}
+              aria-label={finished || audioUrl ? L('Recommencer','إعادة','Start again') : L('Commencer','بدء','Start')} title={finished || audioUrl ? L('Recommencer','إعادة','Start again') : L('Commencer','بدء','Start')}>
+              {starting ? <Loader2 className="animate-spin" /> : finished || audioUrl ? <RotateCcw /> : <Mic />}
+            </Button>
+            <Button size="icon" className="h-12 w-12 rounded-full" onClick={keepEmbedded} disabled={!finished || recordingTail || recordingProcessing} aria-label={L('Conserver','حفظ','Keep')} title={L('Conserver','حفظ','Keep')}><Save /></Button>
+            <Button variant="outline" className="h-12 gap-0.5 rounded-full px-3" onClick={() => { const a = playbackRef.current; if (!a) return; if (a.paused) void a.play().catch(() => undefined); else a.pause(); }} disabled={!audioUrl || recordingTail || recordingProcessing}
+              aria-label={playingBack ? L('Arrêter l’écoute','إيقاف الاستماع','Stop listening') : L('Écouter l’enregistrement','الاستماع إلى التسجيل','Listen to the recording')} title={L('Écouter','استماع','Listen')}>
+              <Volume2 />{playingBack ? <Pause className="!h-3 !w-3" /> : <Play className="!h-3 !w-3" />}
+            </Button>
+          </>}
+        </div>
+      </div>}
+
+      {tab === 'control' && !embedded && <div className="fixed inset-x-0 bottom-0 z-20 flex flex-wrap justify-center gap-3 border-t border-border bg-background p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {listening && <p role="status" className="w-full text-center font-semibold text-primary">{score}% de justesse · {status.filter(s => s !== 'pending').length}/{words.length} mots</p>}
         {recordingTail && <p role="status" className="w-full text-center text-sm text-muted-foreground">Fin de l’enregistrement…</p>}
         {recordingProcessing && <p role="status" className="w-full text-center text-sm text-muted-foreground">{L('Préparation du MP3…','جارٍ إعداد MP3…','Preparing MP3…')}</p>}

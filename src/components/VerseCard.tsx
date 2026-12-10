@@ -1,4 +1,5 @@
 import { hafsDisplayText } from '@/lib/hafsDisplay';
+import { HifzKeptMark } from './HifzKeptMark';
 import { useVerseExtra } from '@/hooks/useVerseExtras';
 import { useT } from '@/lib/i18n';
 import { juzMapping } from '@/data/surahs';
@@ -408,6 +409,7 @@ export const VerseCard = ({
               {verse.number}
             </span>
           </div>
+          <HifzKeptMark surah={surahNumber} verse={verse.number} />
           <div className="flex flex-col">
             <span className="text-xs text-muted-foreground">
               {surahNumber}:{verse.number}
