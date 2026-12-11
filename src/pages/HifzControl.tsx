@@ -129,6 +129,8 @@ const HifzControl = ({ embedded }: { embedded?: HifzEmbedded } = {}) => {
   // Android browser/PWA cannot record and recognize at once: recording is only offered in the APK there.
   const androidBrowser = androidDevice && !capacitorAndroid;
   const [recordAudioPref, setRecordAudio] = useState(() => {
+    // The reader's microphone action includes a recording without changing the standalone preference.
+    if (embedded) return true;
     const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('hifz-record-audio') : null;
     // On iPhone the keyboard dictation needs the microphone too, so recording stays opt-in there.
     return saved === null ? (capacitorAndroid || (!androidDevice && !dictationMode)) : saved === '1';
@@ -324,8 +326,7 @@ const HifzControl = ({ embedded }: { embedded?: HifzEmbedded } = {}) => {
   const [autoStart, setAutoStart] = useState(!!embedded);
   useEffect(() => {
     if (!autoStart || !words.length || listening || starting) return;
-    setAutoStart(false);
-    const timer = setTimeout(() => { void startRef.current(); }, 500);
+    const timer = setTimeout(() => { setAutoStart(false); void startRef.current(); }, 500);
     return () => clearTimeout(timer);
   }, [autoStart, words, listening, starting]);
 
@@ -518,7 +519,7 @@ const HifzControl = ({ embedded }: { embedded?: HifzEmbedded } = {}) => {
         {embedded
           ? <Button variant="ghost" size="icon" aria-label={L('Fermer','إغلاق','Close')} onClick={embedded.onClose}><ArrowLeft /></Button>
           : <Button asChild variant="ghost" size="icon"><Link to="/index" aria-label="Retour"><ArrowLeft /></Link></Button>}
-        <h1 className="text-base font-semibold">{L('Mémorisation','الحفظ والمراجعة','Memorization')}{embedded && <span className="font-normal text-muted-foreground"> · {embedded.label}</span>}</h1>
+        <h1 className="min-w-0 break-words text-base font-semibold">{L('Mémorisation','الحفظ والمراجعة','Memorization')}{embedded && <span className="font-normal text-muted-foreground"> · {embedded.label}</span>}</h1>
       </header>
 
       <section className="mx-auto max-w-3xl space-y-3 p-3">
@@ -590,7 +591,7 @@ const HifzControl = ({ embedded }: { embedded?: HifzEmbedded } = {}) => {
         )}
         {androidBrowser && listening && recordAudio && <p role="status" className="text-xs text-muted-foreground">{L('Enregistrement en cours : si les mots n’apparaissent pas, arrêtez et désactivez l’enregistrement.','التسجيل جارٍ: إن لم تظهر الكلمات فأوقف التسجيل.','Recording: if words do not appear, stop and turn recording off.')}</p>}
 
-        {finished && (
+        {finished && !embedded && (
           <div className="rounded-lg border border-border bg-card p-4 text-center">
             <p className="text-4xl font-bold text-primary">{score}%</p>
             <p className="text-sm text-muted-foreground">{L('de justesse','نسبة الصواب','accuracy')} · {status.filter((s) => s === 'ok' || s === 'approx').length} {L('justes','صحيحة','correct')}, {status.filter((s) => s === 'wrong').length} {L('erronés','خاطئة','wrong')}, {status.filter((s) => s === 'missed').length} {L('oubliés','منسية','missed')}</p>
@@ -677,6 +678,7 @@ const HifzControl = ({ embedded }: { embedded?: HifzEmbedded } = {}) => {
       </section>
 
       {embedded && <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {finished && <p role="status" className="mb-2 text-center text-sm font-semibold text-primary">{score}% {L('de justesse','نسبة الصواب','accuracy')} · {status.filter(s => s === 'ok' || s === 'approx').length}/{words.length}</p>}
         {listening && <p role="status" className="mb-2 flex items-center justify-center gap-2 text-center font-semibold text-primary"><Mic className="h-4 w-4 animate-pulse text-destructive" />{score}% · {status.filter(s => s !== 'pending').length}/{words.length}</p>}
         {recordingTail && <p role="status" className="mb-2 text-center text-sm text-muted-foreground">{L('Fin de l’enregistrement…','جارٍ إنهاء التسجيل…','Finishing the recording…')}</p>}
         {recordingProcessing && <p role="status" className="mb-2 text-center text-sm text-muted-foreground">{L('Préparation du MP3…','جارٍ إعداد MP3…','Preparing MP3…')}</p>}

@@ -1,4 +1,5 @@
 # Hifz presentation
+- Reader passage memorization embeds the existing Hifz engine with a compact end toolbar; explicitly kept ranges/audio share one IndexedDB-backed marker and replay store across Pages and Verses, without changing native microphone behavior.
 - RecordingEffectsPlayer applies local post-recording effects and exports true MP3 copies with the bundled encoder; preserve originals and never touch microphone capture or scores.
 - HifzMushafPage uses bundled official Medina rows and measured font fitting; never reflow Quran words to fit a screen.
 - Spoken detection uses a separate spelling index, preserves ambiguous choices, and navigates using the result's own surah, verse and page.

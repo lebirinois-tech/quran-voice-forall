@@ -3,6 +3,7 @@ import { useHifzKept } from '@/hooks/useHifzKept';
 import { keptMarkFor, toggleHifzKeptAudio } from '@/lib/hifzKept';
 import { useAppLang } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { Button } from './ui/button';
 
 /**
  * Sign on a verse whose recitation was kept; the verse opening the passage carries the replay icon.
@@ -18,16 +19,18 @@ export function HifzKeptMark({ surah, verse, floating = false }: { surah: number
   if (mark.first && mark.record.audio) {
     const active = playing === mark.record.key;
     return (
-      <button
+      <Button
+        variant="default"
+        size="icon"
         type="button"
         data-hifz-kept="play"
         aria-label={active ? L('Arrêter mon enregistrement', 'إيقاف تسجيلي', 'Stop my recording') : L('Écouter mon enregistrement', 'الاستماع إلى تسجيلي', 'Listen to my recording')}
         onClick={event => { event.stopPropagation(); toggleHifzKeptAudio(mark.record.key); }}
         onKeyDown={event => event.stopPropagation()}
-        className={cn(place, floating ? '-top-[1.5em] size-[1.9em]' : 'h-7 w-7', 'inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm')}
+        className={cn(place, floating ? '-top-[1.5em] size-[1.9em]' : 'h-7 w-7', 'gap-0 rounded-full p-0 [&_svg]:size-[58%]')}
       >
         {active ? <Pause className="size-[58%]" /> : <Play className="size-[58%]" />}
-      </button>
+      </Button>
     );
   }
   return (

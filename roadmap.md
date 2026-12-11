@@ -1,4 +1,5 @@
 # Finalisation demandée
+- [ ] Finaliser la mémorisation depuis une plage sélectionnée dans Pages/Versets : démarrage, pointillés, fin, conservation MP3, repères et réécoute hors ligne.
 - [x] Menus de lecture : bouton audio compact sur téléphone, navigation avec retour à la ligne et commandes du haut sans débordement ; ouverture du menu vérifiée à 360, 768 et 1280 px, 156 tests réussis.
 - [ ] Enregistrements de mémorisation et conservation avec/sans effets en véritable MP3 hors ligne ; vérifier les tests et le téléchargement.
 - [x] Menu d’effets pour les enregistrements de mémorisation : écho léger, Salle, Mosquée, Karaoké ; conservation WAV hors ligne et retour à l’original vérifiés, 6 tests réussis ; aucun changement du microphone.
