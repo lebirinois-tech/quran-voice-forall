@@ -1,7 +1,7 @@
 # Finalisation demandée
-- [ ] Finaliser la mémorisation depuis une plage sélectionnée dans Pages/Versets : démarrage, pointillés, fin, conservation MP3, repères et réécoute hors ligne.
+- [x] Mémorisation depuis une plage sélectionnée dans Pages/Versets : démarrage, révélation progressive, commandes de fin, conservation MP3, repères persistants et réécoute hors ligne vérifiés à 360 px ; 161 tests réussis. Microphone simulé : confirmation sur appareils réels toujours nécessaire.
 - [x] Menus de lecture : bouton audio compact sur téléphone, navigation avec retour à la ligne et commandes du haut sans débordement ; ouverture du menu vérifiée à 360, 768 et 1280 px, 156 tests réussis.
-- [ ] Enregistrements de mémorisation et conservation avec/sans effets en véritable MP3 hors ligne ; vérifier les tests et le téléchargement.
+- [x] Enregistrements et conservation MP3 : tests de conversion et des effets réussis ; MP3 conservés et réécoutés hors ligne dans les deux modes. Téléchargement MP3 vérifié lors de la finalisation précédente.
 - [x] Menu d’effets pour les enregistrements de mémorisation : écho léger, Salle, Mosquée, Karaoké ; conservation WAV hors ligne et retour à l’original vérifiés, 6 tests réussis ; aucun changement du microphone.
 - [x] Correspondance audio/texte Warsh et Qaloun, sans changement des textes sources ; tests des limites fusionnées et scindées.
 - [x] Recherche audio dans Recherche, Pages/Versets, Contrôle et Suivi & révision ; passage 94:1/page 596 vérifié sans cibler les sourates précédentes.
