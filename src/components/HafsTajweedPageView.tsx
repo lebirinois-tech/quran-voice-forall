@@ -1,12 +1,10 @@
 import { hafsDisplayText } from '@/lib/hafsDisplay';
-import { hifzPageLink } from '@/lib/hifzPages';
 import { isVerseSelected, type VerseSelection } from '@/lib/verseSelection';
 import { HifzKeptMark } from './HifzKeptMark';
 import type { QuranLocation } from '@/lib/recitationSession';
 import { useT } from '@/lib/i18n';
-import { useNavigate } from 'react-router-dom';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Play, Pause, SkipBack, SkipForward, BookOpen, FileText, Sparkles, X, Menu, Mic, RotateCcw, Volume2, ListMusic, Repeat, Home, Headphones, Search, GraduationCap } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Play, Pause, SkipBack, SkipForward, BookOpen, FileText, Sparkles, X, Menu, Mic, RotateCcw, Volume2, ListMusic, Repeat, Home, Headphones, Search } from 'lucide-react';
 import { Button } from './ui/button';
 import { cn } from '@/lib/utils';
 import { TajweedLegend } from './TajweedLegend';
@@ -82,6 +80,7 @@ interface HafsTajweedPageViewProps {
   audioControls?: ReactNode;
   voiceControls?: ReactNode;
   detectionControls?: ReactNode;
+  memorizationControls?: ReactNode;
   settingsControls?: ReactNode;
   /** Raccourci Paramètres compact au milieu de la barre du bas. */
   toolbarSettings?: ReactNode;
@@ -148,6 +147,7 @@ export const HafsTajweedPageView = ({
   audioControls,
   voiceControls,
   detectionControls,
+  memorizationControls,
   settingsControls,
   toolbarSettings,
   onSwitchToVerses,
@@ -157,7 +157,6 @@ export const HafsTajweedPageView = ({
   onToggleTwoPage,
 }: HafsTajweedPageViewProps) => {
   const t = useT();
-  const navigate = useNavigate();
   const lang = t.lang;
   const surah = surahs.find((s) => s.number === surahNumber);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -982,6 +981,7 @@ export const HafsTajweedPageView = ({
                   <Search className="h-3.5 w-3.5" />
                 </button>
                 {detectionControls}
+                {memorizationControls}
               </span>
               <button
                 type="button"
@@ -1418,17 +1418,6 @@ export const HafsTajweedPageView = ({
             className="h-8 w-8 shrink-0 rounded-full text-primary"
           >
             <Home className="h-4 w-4" />
-          </Button>
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            aria-label="Mémorisation · مراجعة الحفظ"
-            title="Mémorisation · مراجعة الحفظ"
-            onClick={() => navigate(hifzPageLink(surahNumber, currentPage))}
-            className="h-8 w-8 shrink-0 rounded-full text-primary"
-          >
-            <GraduationCap className="h-4 w-4" />
           </Button>
           <Button
             type="button"

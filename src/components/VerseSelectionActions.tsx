@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, Mic, Pause, Play, Trash2, Volume2, X } from 'lucide-react';
+import { BookOpen, ListChecks, Mic, Pause, Play, SlidersHorizontal, Trash2, Volume2, X } from 'lucide-react';
 import { useHifzKept } from '@/hooks/useHifzKept';
 import { deleteHifzKept, keptOverlapping, toggleHifzKeptAudio } from '@/lib/hifzKept';
 import { Button } from './ui/button';
@@ -8,8 +8,9 @@ import { ParagraphTafsir } from './ParagraphTafsir';
 import { useT } from '@/lib/i18n';
 import { selectionSegments, type VerseSelection } from '@/lib/verseSelection';
 
-export function VerseSelectionActions({ selection, onCancel, onListen, onMemorize }: {
+export function VerseSelectionActions({ selection, onCancel, onListen, onMemorize, onChooseRange, onReview }: {
   selection: VerseSelection | null; onCancel: () => void; onListen: () => void; onMemorize?: () => void;
+  onChooseRange?: () => void; onReview?: () => void;
 }) {
   const kept = useHifzKept();
   const t = useT();
@@ -31,6 +32,8 @@ export function VerseSelectionActions({ selection, onCancel, onListen, onMemoriz
         <div className="flex flex-wrap gap-2">
           <Button className="gap-2" onClick={() => { onListen(); cancel(); }}><Play className="h-4 w-4" />{t.lang === 'ar' ? 'استماع للمقطع' : t.lang === 'en' ? 'Listen to passage' : 'Écouter la plage'}</Button>
           {onMemorize && <Button variant="secondary" className="gap-2" onClick={() => { onMemorize(); cancel(); }}><Mic className="h-4 w-4" />{t.lang === 'ar' ? 'حفظ المقطع' : t.lang === 'en' ? 'Memorize passage' : 'Mémoriser la plage'}</Button>}
+          {onChooseRange && <Button variant="outline" className="h-auto whitespace-normal gap-2" onClick={() => { cancel(); onChooseRange(); }}><SlidersHorizontal className="h-4 w-4 shrink-0" />{t.lang === 'ar' ? 'اختيار مجال الحفظ' : t.lang === 'en' ? 'Choose memorization range' : 'Choisir une plage de mémorisation'}</Button>}
+          {onReview && <Button variant="outline" className="gap-2" onClick={() => { cancel(); onReview(); }}><ListChecks className="h-4 w-4" />{t.lang === 'ar' ? 'المتابعة والمراجعة' : t.lang === 'en' ? 'Tracking & review' : 'Suivi & révision'}</Button>}
           <Button variant="outline" className="gap-2" onClick={() => setView('tafsir')}><BookOpen className="h-4 w-4" />{t('tafsir')}</Button>
           <Button variant="ghost" className="gap-2" onClick={cancel}><X className="h-4 w-4" />{t('cancel')}</Button>
         </div>

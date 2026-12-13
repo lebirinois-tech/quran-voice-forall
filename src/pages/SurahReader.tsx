@@ -32,7 +32,7 @@ import { saveLocalReadingPosition } from '@/lib/readingPosition';
 import { getJuzColors } from '@/lib/juzColors';
 import { surahs, Surah, juzMapping, juzReaderUrl, JUZ_START_PAGES, getVersePage, getFirstVerseOfPage, getJuzForVerse, type Verse } from '@/data/surahs';
 import { toast } from 'sonner';
-import { Loader2, FileText, Layers, Play, BookOpen, Headphones, Search, Home, GraduationCap } from 'lucide-react';
+import { Loader2, FileText, Layers, Play, BookOpen, Headphones, Search, Home, Mic } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
@@ -620,6 +620,22 @@ const SurahReader = () => {
     triggerClassName: 'h-8 w-8 shrink-0 rounded-full text-primary hover:bg-primary/10 [&_svg]:!h-4 [&_svg]:!w-4',
   });
 
+  const memorizationLabel = t.lang === 'ar' ? 'الحفظ والمراجعة' : t.lang === 'en' ? 'Memorization & review' : 'Mémorisation & révision';
+  const memorizationControls = <Button type="button" size="icon" variant="outline"
+    aria-label={memorizationLabel} title={memorizationLabel}
+    className="h-8 w-8 shrink-0 rounded-full border-secondary text-primary"
+    onClick={() => {
+      if (selection?.end) return;
+      const pageVerses = verses.filter(v => v.page === (currentMushafPage ?? versePageNum));
+      const groups = isMushafImageMode ? fullPageGroups : null;
+      const firstGroup = groups?.find(g => g.verses.length);
+      const lastGroup = groups?.filter(g => g.verses.length).at(-1);
+      setSelection({
+        start: { surah: firstGroup?.surahNumber ?? num, verse: firstGroup?.verses[0].number ?? pageVerses[0]?.number ?? 1 },
+        end: { surah: lastGroup?.surahNumber ?? num, verse: lastGroup?.verses.at(-1)?.number ?? pageVerses.at(-1)?.number ?? verses.at(-1)?.number ?? 1 },
+      });
+    }}><Mic className="h-4 w-4" /></Button>;
+
   return (
     <div
       className={isMushafMode ? 'h-[100dvh] overflow-hidden bg-background' : 'verse-reader min-h-screen overflow-x-hidden bg-background pattern-islamic'}
@@ -680,7 +696,7 @@ const SurahReader = () => {
             <Search className="h-4 w-4" /> {t('quranSearchTitle')}
           </Button>
           <div className="mb-3"><RecitationDetector onBeforeListen={() => { voiceCommands.disableContinuousMode(); quranAudio.pause(); }} onDetected={openDetectedPage} /></div>
-          <Button type="button" variant="outline" className="mb-3 w-full gap-2" onClick={() => navigate('/hifz')}>Contrôle de mémorisation · مراجعة الحفظ</Button>
+          <div className="mb-3 flex items-center gap-2">{memorizationControls}<span className="text-sm">{memorizationLabel}</span></div>
           <div className="grid grid-cols-2 gap-3">
             {/* Page Navigation */}
             <div className="bg-card border border-border rounded-xl p-3">
@@ -863,6 +879,7 @@ const SurahReader = () => {
               audioControls={audioPlayerControls}
               voiceControls={voiceCommandControls}
               detectionControls={<RecitationDetector compact onBeforeListen={() => { voiceCommands.disableContinuousMode(); quranAudio.pause(); }} onDetected={openDetectedPage} />}
+              memorizationControls={memorizationControls}
               settingsControls={mushafSettingsControls}
               toolbarSettings={toolbarSettingsShortcut}
               onSwitchToVerses={switchToVerses}
@@ -1109,15 +1126,6 @@ const SurahReader = () => {
             >
               <Home className="h-4 w-4" />
             </button>
-            <button
-              type="button"
-              onClick={() => navigate(`/hifz?surah=${surahNumber}`)}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-primary"
-              aria-label="Mémorisation · مراجعة الحفظ"
-              title="Mémorisation · مراجعة الحفظ"
-            >
-              <GraduationCap className="h-4 w-4" />
-            </button>
           </div>
         ),
         trailingControls: (
@@ -1164,7 +1172,8 @@ const SurahReader = () => {
           gapMultiplier: 0, repeat: { mode: 'none', count: 1 },
           session: { start: selection.start, end: selection.end, passageCount: 1, completedPassages: 0 },
         });
-      }} onMemorize={() => {
+      }} onChooseRange={() => navigate(`/hifz?surah=${num}&page=${currentMushafPage ?? versePageNum ?? 1}`)}
+      onReview={() => navigate(`/hifz?surah=${num}&tab=plan`)} onMemorize={() => {
         if (!selection?.end) return;
         // The microphone has one user at a time: stop the recitation and the voice commands first.
         quranAudio.pause(); voiceCommands.disableContinuousMode();
