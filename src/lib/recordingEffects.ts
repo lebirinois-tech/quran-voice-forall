@@ -1,8 +1,9 @@
 export const RECORDING_EFFECTS = {
-  light: { delay: 0.12, feedback: 0.25, wet: 0.25 },
-  room: { delay: 0.2, feedback: 0.4, wet: 0.4 },
-  mosque: { delay: 0.35, feedback: 0.55, wet: 0.55 },
-  karaoke: { delay: 0.28, feedback: 0.45, wet: 0.45 },
+  // Kept soft on request: the recitation stays in front and the echo only colours it.
+  light: { delay: 0.1, feedback: 0.2, wet: 0.1 },
+  room: { delay: 0.16, feedback: 0.28, wet: 0.16 },
+  mosque: { delay: 0.28, feedback: 0.38, wet: 0.24 },
+  karaoke: { delay: 0.22, feedback: 0.32, wet: 0.19 },
 } as const;
 export type RecordingEffect = 'none' | keyof typeof RECORDING_EFFECTS;
 
@@ -32,16 +33,16 @@ export async function applyRecordingEffect(blob: Blob, effect: RecordingEffect):
   try { audio = await decoder.decodeAudioData(await blob.arrayBuffer()); }
   finally { await decoder.close(); }
   const preset = RECORDING_EFFECTS[effect];
-  const repeats = 8;
+  const repeats = 4;
   const context = new OfflineAudioContext(audio.numberOfChannels,
     audio.length + Math.ceil(preset.delay * repeats * audio.sampleRate), audio.sampleRate);
   const source = context.createBufferSource(); source.buffer = audio;
-  const dry = context.createGain(); dry.gain.value = 0.7;
+  const dry = context.createGain(); dry.gain.value = 0.8;
   source.connect(dry); dry.connect(context.destination);
   // Finite echo taps keep the whole audible tail and prevent runaway feedback.
   for (let i = 1; i <= repeats; i++) {
     const delay = context.createDelay(4); delay.delayTime.value = preset.delay * i;
-    const gain = context.createGain(); gain.gain.value = 0.7 * preset.wet * preset.feedback ** (i - 1);
+    const gain = context.createGain(); gain.gain.value = 0.8 * preset.wet * preset.feedback ** (i - 1);
     source.connect(delay); delay.connect(gain); gain.connect(context.destination);
   }
   source.start();

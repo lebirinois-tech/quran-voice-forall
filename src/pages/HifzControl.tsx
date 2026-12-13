@@ -37,6 +37,9 @@ import { recordingToMp3 } from '@/lib/recordingMp3';
 
 interface Word extends HifzPageWord { html: string }
 
+// Set when a recorder opened before the first words kept the microphone from the recognizer on this device.
+const EARLY_RECORDER_BLOCKED_KEY = 'hifz-early-recorder-blocked';
+
 const STATUS_CLASS: Record<WordStatus, string> = {
   pending: '',
   ok: 'bg-primary/15',
@@ -370,7 +373,7 @@ const HifzControl = ({ embedded }: { embedded?: HifzEmbedded } = {}) => {
       clearTimeout(fallbackTimerRef.current);
       if (!capacitorAndroid || heard || !wantRef.current || recRef.current !== rec) return;
       recRef.current = null;
-      rec.onend = null; rec.onerror = null; rec.onresult = null;
+      rec.onend = null; rec.onerror = null; rec.onresult = null; rec.onaudiostart = null;
       try { rec.abort(); } catch { /* ignore */ }
       // Release any browser recorder first: it would keep the microphone from Android's recognizer.
       stopAudioCapture(false);
@@ -386,10 +389,29 @@ const HifzControl = ({ embedded }: { embedded?: HifzEmbedded } = {}) => {
     // silenced the recognizer and the words never appeared.
     const backgroundRecording = androidDevice && recordAudioRef.current;
     let lastResult = Date.now();
+    // The first words were missing from every recording: open the recorder as soon as the recognizer
+    // itself has the microphone (audiostart) instead of waiting for the first followed words. If no word
+    // follows, the recorder is released and the old order (recorder after the first words) takes over.
+    let earlyTimer: ReturnType<typeof setTimeout> | undefined;
+    let earlyReleasedAt = 0;
+    const earlyBlocked = () => { try { return localStorage.getItem(EARLY_RECORDER_BLOCKED_KEY) === '1'; } catch { return false; } };
+    rec.onaudiostart = () => {
+      if (!backgroundRecording || heard || earlyTimer !== undefined || earlyReleasedAt || mediaRef.current || earlyBlocked()) return;
+      void startAudioCapture();
+      earlyTimer = setTimeout(() => {
+        if (heard || !wantRef.current || recRef.current !== rec) return;
+        earlyReleasedAt = Date.now();
+        stopAudioCapture(false);
+        try { rec.abort(); } catch { /* onend restarts recognition */ }
+      }, 6000);
+    };
     rec.onresult = (e: any) => {
       lastResult = Date.now();
-      if (backgroundRecording && !heard && !mediaRef.current) {
-        void startAudioCapture();
+      if (backgroundRecording && !heard) {
+        clearTimeout(earlyTimer);
+        // Words arrive right after the early recorder was released: on this phone it was holding the microphone.
+        if (earlyReleasedAt && Date.now() - earlyReleasedAt < 3000) { try { localStorage.setItem(EARLY_RECORDER_BLOCKED_KEY, '1'); } catch { /* ignore */ } }
+        if (!mediaRef.current && (earlyTimer === undefined || earlyReleasedAt)) void startAudioCapture();
         const watchdog = setInterval(() => {
           if (!wantRef.current || recRef.current !== rec || !mediaRef.current) { clearInterval(watchdog); return; }
           if (Date.now() - lastResult > 5000) {
@@ -435,7 +457,7 @@ const HifzControl = ({ embedded }: { embedded?: HifzEmbedded } = {}) => {
         stopAudioCapture(false);
         toggleRecordAudio(false);
         recRef.current = null;
-        rec.onend = null; rec.onerror = null; rec.onresult = null;
+        rec.onend = null; rec.onerror = null; rec.onresult = null; rec.onaudiostart = null;
         try { rec.abort(); } catch { /* ignore */ }
         setSpeechError(L('L’enregistrement a été coupé pour libérer le microphone : le suivi des mots reprend. Pour enregistrer et suivre à la fois, utilisez l’application APK.','قطع التسجيل لتحرير الميكروفون: يستأنف تتبُّع الكلمات. وللتسجيل والتتبُّع معًا استعمل تطبيق APK.','Recording was cut to free the microphone: word tracking resumes. To record and follow at once, use the APK.'));
         setTimeout(() => { if (wantRef.current) startWeb(); }, 600);
@@ -604,7 +626,7 @@ const HifzControl = ({ embedded }: { embedded?: HifzEmbedded } = {}) => {
           <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-3">
             <div>
               <p className="text-sm font-semibold">{L('Enregistrer ma récitation pour la réécouter','تسجيل تلاوتي للاستماع إليها','Record my recitation to listen back')}</p>
-              {androidBrowser && <p className="text-xs text-muted-foreground">{L('Sur Android, l’enregistrement démarre en arrière-plan dès que les premiers mots s’affichent.','على أندرويد يبدأ التسجيل في الخلفية بمجرد ظهور الكلمات الأولى.','On Android, recording starts in the background as soon as the first words appear.')}</p>}
+              {androidBrowser && <p className="text-xs text-muted-foreground">{L('Sur Android, l’enregistrement démarre en arrière-plan dès que le microphone écoute.','على أندرويد يبدأ التسجيل في الخلفية بمجرد أن يبدأ الميكروفون بالاستماع.','On Android, recording starts in the background as soon as the microphone is listening.')}</p>}
               {dictationMode && <p className="text-xs text-muted-foreground">{L('Sur iPhone, la diction utilise le micro du clavier : désactivez l’enregistrement si les mots n’apparaissent pas.','على الآيفون يستخدم الإملاء ميكروفون لوحة المفاتيح: أوقف التسجيل إن لم تظهر الكلمات.','On iPhone, dictation uses the keyboard microphone: turn recording off if words do not appear.')}</p>}
             </div>
             <Switch checked={recordAudio} onCheckedChange={toggleRecordAudio} aria-label={L('Enregistrer ma récitation','تسجيل تلاوتي','Record my recitation')} />
