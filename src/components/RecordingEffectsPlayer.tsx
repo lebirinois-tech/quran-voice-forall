@@ -7,7 +7,12 @@ import { recordingMp3Filename, recordingToMp3 } from '@/lib/recordingMp3';
 import { useAppLang } from '@/lib/i18n';
 import { toast } from 'sonner';
 
-export function RecordingEffectsPlayer({ src, filename, onKeep }: { src: string; filename: string; onKeep?: () => void }) {
+export function RecordingEffectsPlayer({ src, filename, onKeep, download = true }: {
+  src: string;
+  filename: string;
+  onKeep?: (mp3: Blob) => void | Promise<void>;
+  download?: boolean;
+}) {
   const lang = useAppLang();
   const L = (fr: string, ar: string, en: string) => lang === 'ar' ? ar : lang === 'en' ? en : fr;
   const [effect, setEffect] = useState<RecordingEffect>('none');
@@ -53,13 +58,15 @@ export function RecordingEffectsPlayer({ src, filename, onKeep }: { src: string;
       if (!response.ok) throw new Error('Recording unavailable');
       const mp3 = await recordingToMp3(await response.blob());
       if (id !== request.current) return;
-      const url = URL.createObjectURL(mp3);
-      const link = document.createElement('a'); link.href = url;
-      link.download = recordingMp3Filename(filename, effect);
-      document.body.appendChild(link); link.click(); link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-      toast.success(L('Enregistrement MP3 conservé sur l’appareil','تم حفظ تسجيل MP3 على الجهاز','MP3 recording saved on the device'));
-      onKeep?.();
+      if (download) {
+        const url = URL.createObjectURL(mp3);
+        const link = document.createElement('a'); link.href = url;
+        link.download = recordingMp3Filename(filename, effect);
+        document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        toast.success(L('Enregistrement MP3 conservé sur l’appareil','تم حفظ تسجيل MP3 على الجهاز','MP3 recording saved on the device'));
+      }
+      await onKeep?.(mp3);
     } catch {
       if (id === request.current) toast.error(L('Impossible de créer le MP3. Votre enregistrement reste disponible pour réessayer.','تعذّر إنشاء MP3. التسجيل محفوظ ويمكنك المحاولة مجددًا.','Could not create the MP3. Your recording is still available to retry.'));
     } finally { if (id === request.current) setBusy(false); }
@@ -71,7 +78,7 @@ export function RecordingEffectsPlayer({ src, filename, onKeep }: { src: string;
       <SlidersHorizontal className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       <Select disabled={busy} value={effect} onValueChange={value => void choose(value as RecordingEffect)}>
         <SelectTrigger aria-label={L('Appliquer un effet','تطبيق تأثير','Apply an effect')} className="min-w-0 flex-1"><SelectValue /></SelectTrigger>
-        <SelectContent>
+        <SelectContent className="z-[150]">
           <SelectItem value="none">{L('Sans effet (original)','بدون تأثير (الأصلي)','No effect (original)')}</SelectItem>
           <SelectItem value="light">{L('Écho léger','صدى خفيف','Light echo')}</SelectItem>
           <SelectItem value="room">{L('Salle','قاعة','Room')}</SelectItem>

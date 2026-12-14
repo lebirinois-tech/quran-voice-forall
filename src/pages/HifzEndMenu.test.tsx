@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { HifzCorpus } from '@/lib/hifzPlan';
@@ -24,6 +24,7 @@ vi.mock('@/components/HifzMushafPage', () => ({ HifzMushafPage: () => null }));
 vi.mock('@/components/HifzPlanDashboard', () => ({ HifzPlanDashboard: () => null }));
 vi.mock('@/components/RecitationDetector', () => ({ RecitationDetector: () => null }));
 vi.mock('@/lib/recordingMp3', () => ({ recordingToMp3: vi.fn(async () => new Blob(['mp3'], { type: 'audio/mpeg' })), recordingMp3Filename: () => 'recitation.mp3' }));
+vi.mock('@/lib/recordingEffects', () => ({ applyRecordingEffect: vi.fn(async () => new Blob(['avec-effet'], { type: 'audio/wav' })) }));
 vi.mock('@/lib/hifzPlan', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/hifzPlan')>();
   return { ...actual, loadHifzCorpus: async () => JSON.parse(readFileSync('public/data/quran-hafs-fr.json', 'utf8')) };
@@ -31,6 +32,7 @@ vi.mock('@/lib/hifzPlan', async importOriginal => {
 vi.mock('@/hooks/useHafsMedinaWordLines', () => ({ loadMedinaPages: async () => JSON.parse(readFileSync('public/data/hafs-medina-word-lines.json', 'utf8')) }));
 import HifzControl from './HifzControl';
 import { saveHifzKept } from '@/lib/hifzKept';
+import { applyRecordingEffect } from '@/lib/recordingEffects';
 
 class FakeRecorder {
   static isTypeSupported() { return true; }
@@ -51,6 +53,8 @@ beforeEach(() => {
   URL.createObjectURL = vi.fn(() => 'blob:recitation');
   URL.revokeObjectURL = vi.fn();
   HTMLElement.prototype.scrollIntoView = vi.fn();
+  HTMLMediaElement.prototype.pause = vi.fn();
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(new Blob(['voix'], { type: 'audio/webm' }))));
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
@@ -82,11 +86,25 @@ it('la plage sélectionnée dans le Mushaf démarre seule et conserve son MP3 av
   const corpus = JSON.parse(readFileSync('public/data/quran-hafs-fr.json', 'utf8')) as HifzCorpus;
   const transcript = corpus['2'].arabic.filter(v => v.numberInSurah >= 142 && v.numberInSurah <= 145).map(v => v.text).join(' ');
   act(() => speech.current?.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript }], { isFinal: true })] }));
-  const keep = await screen.findByRole('button', { name: 'Conserver' });
-  await waitFor(() => expect(keep).toBeEnabled(), { timeout: 4000 });
+  const menu = await screen.findByRole('dialog', { name: 'Fin de la récitation' }, { timeout: 4000 });
+  expect(menu.querySelector('audio')).not.toBeNull();
+  expect(within(menu).getByRole('combobox', { name: 'Appliquer un effet' })).toBeInTheDocument();
+  fireEvent.click(within(menu).getByRole('button', { name: 'Fermer' }));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Fin de la récitation' })).toBeNull());
+
+  const keep = screen.getByRole('button', { name: 'Conserver' });
+  await waitFor(() => expect(keep).toBeEnabled());
   expect(screen.getByRole('button', { name: 'Écouter l’enregistrement' })).toBeEnabled();
   expect(screen.getByRole('button', { name: 'Recommencer' })).toBeEnabled();
   fireEvent.click(keep);
+  expect(saveHifzKept).not.toHaveBeenCalled();
+  const reopened = await screen.findByRole('dialog', { name: 'Fin de la récitation' });
+  fireEvent.click(within(reopened).getByRole('combobox', { name: 'Appliquer un effet' }));
+  fireEvent.click(await screen.findByRole('option', { name: 'Mosquée' }));
+  await waitFor(() => expect(applyRecordingEffect).toHaveBeenCalledWith(expect.any(Blob), 'mosque'));
+  const keepMp3 = within(reopened).getByRole('button', { name: 'Conserver MP3' });
+  await waitFor(() => expect(keepMp3).toBeEnabled());
+  fireEvent.click(keepMp3);
   await waitFor(() => expect(saveHifzKept).toHaveBeenCalledWith(expect.objectContaining({
     ranges, score: 90, audio: expect.objectContaining({ type: 'audio/mpeg' }),
   })));

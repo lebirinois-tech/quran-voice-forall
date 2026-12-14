@@ -1,4 +1,5 @@
 # Finalisation demandée
+- [ ] Rétablir dans Pages/Versets le menu de fin avec effets ; Conserver doit garder le MP3 avec l’effet choisi, sans modifier le microphone.
 - [x] En-tête Mushaf : détection cerclée retirée, micro à gauche et nom complet agrandi ; affichage sans débordement et ouverture du menu vérifiés à 320, 360 et 768 px.
 - [ ] Réunir les menus de mémorisation dans Pages/Versets : accès micro en haut, choix de plage et suivi/révision au même endroit, sans raccourci en bas.
 - [x] Mémorisation depuis une plage sélectionnée dans Pages/Versets : démarrage, révélation progressive, commandes de fin, conservation MP3, repères persistants et réécoute hors ligne vérifiés à 360 px ; 161 tests réussis. Microphone simulé : confirmation sur appareils réels toujours nécessaire.
