@@ -878,7 +878,6 @@ const SurahReader = () => {
 
               audioControls={audioPlayerControls}
               voiceControls={voiceCommandControls}
-              detectionControls={<RecitationDetector compact onBeforeListen={() => { voiceCommands.disableContinuousMode(); quranAudio.pause(); }} onDetected={openDetectedPage} />}
               memorizationControls={memorizationControls}
               settingsControls={mushafSettingsControls}
               toolbarSettings={toolbarSettingsShortcut}

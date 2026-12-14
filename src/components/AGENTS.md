@@ -1,4 +1,5 @@
 # Hifz presentation
+- Mushaf headers show the full surah name on the right and the memorization microphone on the physical left; omit compact audio detection there to keep the title readable.
 - Reader memorization uses one top microphone entry into VerseSelectionActions for passage practice, range setup and review; omit bottom memorization shortcuts to avoid duplicate menus.
 - Reader passage memorization embeds the existing Hifz engine with a compact end toolbar; explicitly kept ranges/audio share one IndexedDB-backed marker and replay store across Pages and Verses, without changing native microphone behavior.
 - RecordingEffectsPlayer applies local post-recording effects and exports true MP3 copies with the bundled encoder; preserve originals and never touch microphone capture or scores.

@@ -1,4 +1,5 @@
 # Finalisation demandée
+- [x] En-tête Mushaf : détection cerclée retirée, micro à gauche et nom complet agrandi ; affichage sans débordement et ouverture du menu vérifiés à 320, 360 et 768 px.
 - [ ] Réunir les menus de mémorisation dans Pages/Versets : accès micro en haut, choix de plage et suivi/révision au même endroit, sans raccourci en bas.
 - [x] Mémorisation depuis une plage sélectionnée dans Pages/Versets : démarrage, révélation progressive, commandes de fin, conservation MP3, repères persistants et réécoute hors ligne vérifiés à 360 px ; 161 tests réussis. Microphone simulé : confirmation sur appareils réels toujours nécessaire.
 - [x] Menus de lecture : bouton audio compact sur téléphone, navigation avec retour à la ligne et commandes du haut sans débordement ; ouverture du menu vérifiée à 360, 768 et 1280 px, 156 tests réussis.
