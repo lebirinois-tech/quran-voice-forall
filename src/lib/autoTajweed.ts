@@ -105,11 +105,15 @@ export const applyAutoTajweed = (text: string): string => {
       continue;
     }
 
-    // Ghunnah: shaddah on noon or meem
-    if (ch === SHADDAH && (prev === NOON || prev === MEEM)) {
-      paint(i - 1, COLORS.ghunnah);
-      paint(i, COLORS.ghunnah);
-      continue;
+    // The bundled riwayat may put a vowel before shaddah (نَّ / نَّ).
+    // Resolve its carrying letter without normalizing or changing Quran text.
+    if (ch === SHADDAH) {
+      let carrier = i - 1;
+      while (carrier >= 0 && /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/.test(chars[carrier])) carrier--;
+      if (chars[carrier] === NOON || chars[carrier] === MEEM) {
+        for (let k = carrier; k <= i; k++) paint(k, COLORS.ghunnah);
+        continue;
+      }
     }
 
     // Qalqalah: ق ط ب ج د followed by sukun
