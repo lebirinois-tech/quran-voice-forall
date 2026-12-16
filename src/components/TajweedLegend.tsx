@@ -6,9 +6,10 @@ import { useT } from '@/lib/i18n';
 
 const TAJWEED_RULES = [
   { name: 'Ghunnah (غنة)', color: '#2AAD2A', description: 'Nasalisation' },
+  { name: 'Madd (مد)', color: '#DD0000', description: 'Prolongation' },
   { name: 'Qalqalah (قلقلة)', color: '#2E6ECB', description: 'Écho / rebond' },
-  { name: 'Ikhfaa / Madd (إخفاء / مد)', color: '#DD0000', description: 'Dissimulation / Prolongation' },
-  { name: 'Idgham avec Ghunnah (إدغام بغنة)', color: '#B266D9', description: 'Assimilation nasale' },
+  { name: 'Ikhfaa (إخفاء)', color: '#2AAD2A', description: 'Dissimulation' },
+  { name: 'Idgham avec Ghunnah (إدغام بغنة)', color: '#2AAD2A', description: 'Assimilation nasale' },
   { name: 'Iqlab (إقلاب)', color: '#D4740C', description: 'Substitution' },
   { name: 'Silencieux (سكت)', color: '#AAAAAA', description: 'Lettres silencieuses' },
 ];

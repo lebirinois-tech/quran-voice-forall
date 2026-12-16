@@ -1,4 +1,6 @@
 # Finalisation demandée
+- [ ] Corriger dans les trois Mushafs la noun sakina non marquée (ikhfa/idgham), le tanween et les lettres portant le petit zéro, sans changer le texte ni les lignes ; vérifier les pages 2 et 3 en Pages/Versets.
+- [ ] Publier après validation le correctif Tajweed et les changements enregistrés en attente.
 - [x] Ghunnah de la noun : vert vérifié dans Hafs, Warsh et Qaloun, en Pages et Versets ; 175 tests réussis, dont les clusters des trois corpus et la conservation du texte ; aucun changement des lignes.
 - [ ] Rétablir dans Pages/Versets le menu de fin avec effets ; Conserver doit garder le MP3 avec l’effet choisi, sans modifier le microphone.
 - [x] En-tête Mushaf : détection cerclée retirée, micro à gauche et nom complet agrandi ; affichage sans débordement et ouverture du menu vérifiés à 320, 360 et 768 px.
