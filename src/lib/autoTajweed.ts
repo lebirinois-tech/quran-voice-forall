@@ -1,25 +1,25 @@
-import { HAFS_SILENT_MARK, hafsTajweedDisplayText } from './hafsDisplay';
-
-// Apply basic Tajweed coloring to plain Arabic Quran text (Warsh, Qalun, etc.)
-// Uses the same color scheme as the Hafs Tajweed mode (FROZEN — do not modify).
+// Apply basic Tajweed coloring to plain Arabic Quran text (Hafs, Warsh, Qalun).
+// Colors are FROZEN — do not modify.
 //
-// Rules applied (best-effort, suitable for any Riwaya — Hafs / Warsh / Qalun):
+// Rules applied (identical for the three riwayat):
 //  - Madd  (red    #DD0000): maddah ٓ (U+0653) or superscript alef ٰ (U+0670)
 //  - Ghunnah (green #2AAD2A): shaddah ّ on noon/meem
 //  - Qalqalah (blue #2E6ECB): ق ط ب ج د carrying sukun ْ
-//  - Iqlab (orange #D4740C): noon-sakin (نْ) or tanween (ً ٌ ٍ) followed by ب
+//  - Iqlab (orange #D4740C): noon-sakin or tanween followed by ب
 //  - Ikhfa  (green  #2AAD2A): noon-sakin/tanween followed by one of
 //      ت ث ج د ذ ز س ش ص ض ط ظ ف ق ك
-//  - Idgham with Ghunnah (green #2AAD2A): noon-sakin/tanween followed by
-//      ي ن م و
-//  - Ikhfa / Idgham Shafawi (green #2AAD2A): meem-sakin (مْ) followed by ب or م
-//  - Silent (gray  #AAAAAA): letters carrying the small rounded zero ۟
+//  - Idgham with Ghunnah (green #2AAD2A): noon-sakin/tanween at a word end
+//      followed by ي ن م و
+//  - Ikhfa / Idgham Shafawi (green #2AAD2A): meem-sakin followed by ب or م
+//  - Silent (gray  #AAAAAA): letters carrying the small rounded zero
+//
+// The Medina rasm leaves the noon/meem sakin of ikhfa and idgham BARE (no
+// sukun sign: يُنفِقُونَ, أُنزِلَ, مِن قَبْلِكَ); an explicit sukun marks izhar.
+// Both forms are therefore recognised as sakin.
 //
 // Output is HTML with <span style="color: #xxxxxx;"> wrappers, safe for the
 // DOMPurify sanitizer used in the Tajweed pipeline.
 
-// Palette identique à celle du mode Hafs (FROZEN) pour un rendu cohérent
-// entre Hafs, Warsh et Qalun.
 const COLORS = {
   madd: '#DD0000',
   ghunnah: '#2AAD2A',
@@ -39,7 +39,8 @@ const ALEF = '\u0627';
 const LAM = '\u0644';
 
 const QALQALAH_LETTERS = new Set(['ق', 'ط', 'ب', 'ج', 'د']);
-const TANWEEN_MARKS = new Set(['\u064B', '\u064C', '\u064D']);
+// Tanween classique + formes « successives » des corpus Warsh / Qaloun.
+const TANWEEN_MARKS = new Set(['\u064B', '\u064C', '\u064D', '\u0656', '\u0657', '\u065E', '\u08F0', '\u08F1', '\u08F2']);
 const SUKUN = '\u0652';
 const SHADDAH = '\u0651';
 const NOON = '\u0646';
@@ -48,11 +49,15 @@ const BAA = 'ب';
 const MADDAH = '\u0653';
 const SUPERSCRIPT_ALEF = '\u0670';
 const SMALL_HIGH_ROUNDED_ZERO = '\u06DF';
+const SMALL_HIGH_MEEM = '\u06E2';
+const SMALL_LOW_MEEM = '\u06ED';
 const WAW = '\u0648';
-const ALEF_WITH_HAMZA_ABOVE = '\u0623';
+const YA = '\u064A';
+const ALEF_MAKSURA = '\u0649';
 const DAMMA = '\u064F';
-// Une noun vocalisée n'est pas sakin, même sans espace avant la lettre suivante.
-const NOON_VOWEL_MARK_RE = /[\u064B-\u0651\u0653-\u065F\u0670]/;
+const KASRA = '\u0650';
+
+const MARK_RE = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08F0-\u08F2]/;
 
 // Letters triggering Ikhfa after noon-sakin / tanween (15 letters)
 const IKHFA_LETTERS = new Set([
@@ -67,28 +72,24 @@ const ARABIC_LETTER_RE = /[\u0621-\u064A\u066E-\u06D3]/;
 const findNextLetter = (chars: string[], from: number): number => {
   for (let k = from; k < chars.length; k++) {
     if (ARABIC_LETTER_RE.test(chars[k])) return k;
-    // skip whitespace and diacritics
   }
   return -1;
 };
 
-const findPreviousLetter = (chars: string[], from: number): number => {
-  for (let k = from; k >= 0; k--) {
-    if (ARABIC_LETTER_RE.test(chars[k])) return k;
+/**
+ * Noon / meem sakin : la lettre porte un sukun explicite ou reste nue (rasm de
+ * Médine). Toute voyelle, shadda, signe d'arrêt ou numéro annule la règle.
+ */
+const sakinContext = (chars: string[], letterIdx: number) => {
+  let crossesWord = false;
+  for (let k = letterIdx + 1; k < chars.length; k++) {
+    const c = chars[k];
+    if (ARABIC_LETTER_RE.test(c)) return { nextLetterIdx: k, crossesWord };
+    if (/\s/.test(c)) { crossesWord = true; continue; }
+    if (c === SUKUN || c === SMALL_HIGH_MEEM || c === SMALL_LOW_MEEM || c === '\u200C' || c === '\u200F') continue;
+    return null;
   }
-  return -1;
-};
-
-/** Repère aussi la noun sakin non marquée, fréquente dans le rasm uthmani. */
-const noonSakinContext = (chars: string[], noonIdx: number) => {
-  const nextLetterIdx = findNextLetter(chars, noonIdx + 1);
-  if (nextLetterIdx === -1) return null;
-  let sukunIdx = -1;
-  for (let k = noonIdx + 1; k < nextLetterIdx; k++) {
-    if (NOON_VOWEL_MARK_RE.test(chars[k])) return null;
-    if (chars[k] === SUKUN) sukunIdx = k;
-  }
-  return { nextLetterIdx, sukunIdx };
+  return null;
 };
 
 const escapeHtml = (s: string): string =>
@@ -103,14 +104,31 @@ const escapeHtml = (s: string): string =>
     }
   });
 
-export const applyAutoTajweed = (text: string): string => {
+/** Mots voisins du même verset, quand le texte est rendu mot par mot (pages imprimées). */
+export interface TajweedContext { before?: string; after?: string }
+
+export const applyAutoTajweed = (text: string, context?: TajweedContext): string => {
   if (!text) return '';
 
-  const chars = Array.from(text);
+  const beforeChars = context?.before ? [...Array.from(context.before), ' '] : [];
+  const afterChars = context?.after ? [' ', ...Array.from(context.after)] : [];
+  const ownChars = Array.from(text);
+  const chars = [...beforeChars, ...ownChars, ...afterChars];
+  const start = beforeChars.length;
+  const end = start + ownChars.length;
   const colors: Array<string | null> = chars.map(() => null);
 
   const paint = (idx: number, color: string) => {
     if (idx >= 0 && idx < chars.length) colors[idx] = color;
+  };
+  const carrierOf = (idx: number) => {
+    let k = idx - 1;
+    while (k >= 0 && MARK_RE.test(chars[k])) k--;
+    return k;
+  };
+  /** Colore la lettre sakin, ses signes et la lettre qui suit (sans les espaces). */
+  const paintThrough = (from: number, to: number, color: string) => {
+    for (let k = from; k <= to; k++) if (!/\s/.test(chars[k])) paint(k, color);
   };
 
   // كَلَّآ devant hamza (marqueur \uE053) : alif et madda en rouge ; la ligature reste reliée.
@@ -133,13 +151,31 @@ export const applyAutoTajweed = (text: string): string => {
       continue;
     }
 
-    // The bundled riwayat may put a vowel before shaddah (نَّ / نَّ).
+    // The bundled riwayat may put a vowel before shaddah (نَّ / نَّ).
     // Resolve its carrying letter without normalizing or changing Quran text.
     if (ch === SHADDAH) {
-      let carrier = i - 1;
-      while (carrier >= 0 && /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/.test(chars[carrier])) carrier--;
+      const carrier = carrierOf(i);
       if (chars[carrier] === NOON || chars[carrier] === MEEM) {
         for (let k = carrier; k <= i; k++) paint(k, COLORS.ghunnah);
+        continue;
+      }
+    }
+
+    // Lettres non prononcées, signalées par le petit zéro rond. Hafs l'écrit
+    // U+06DF (affiché via U+0652) ; Warsh et Qaloun l'écrivent U+0652. Un alif
+    // n'a jamais de vrai sukun, et les lettres de madd (و après damma, ي après
+    // kasra) n'en portent pas : le signe y marque donc une lettre muette.
+    if ((ch === SUKUN || ch === SMALL_HIGH_ROUNDED_ZERO) && i >= 1) {
+      const before = chars[i - 2];
+      const isYa = prev === YA || prev === ALEF_MAKSURA;
+      const silent =
+        prev === ALEF ||
+        (ch === SMALL_HIGH_ROUNDED_ZERO && (prev === WAW || isYa)) ||
+        (prev === WAW && (before === DAMMA || (before === SMALL_HIGH_ROUNDED_ZERO && chars[i - 3] === ALEF))) ||
+        (isYa && (before === KASRA || (before === SUKUN && chars[i - 3] === YA)));
+      if (silent) {
+        paint(i - 1, COLORS.silent);
+        paint(i, COLORS.silent);
         continue;
       }
     }
@@ -151,41 +187,47 @@ export const applyAutoTajweed = (text: string): string => {
       continue;
     }
 
-    // Noon-sakin or tanween triggers: Iqlab / Ikhfa / Idgham-with-Ghunnah
+    // Noon sakin (sukun explicite ou noon nue) : Iqlab / Ikhfa / Idgham
+    if (ch === NOON) {
+      const ctx = sakinContext(chars, i);
+      if (ctx) {
+        const nextLetter = chars[ctx.nextLetterIdx];
+        let color: string | null = null;
+        if (nextLetter === BAA) color = COLORS.iqlab;
+        // L'idgham n'existe qu'entre deux mots (دُنْيَا, قِنْوَان : izhar).
+        else if (IDGHAM_GHUNNAH_LETTERS.has(nextLetter)) color = ctx.crossesWord ? COLORS.idghamGhunnah : null;
+        else if (nextLetter === 'ر' || nextLetter === 'ل') color = ctx.crossesWord ? COLORS.silent : null;
+        else if (IKHFA_LETTERS.has(nextLetter)) color = COLORS.ikhfa;
+        if (color) paintThrough(i, ctx.nextLetterIdx, color);
+      }
+      continue;
+    }
+
+    // Meem sakin : ikhfa shafawi devant ب, idgham shafawi devant م
+    if (ch === MEEM) {
+      const ctx = sakinContext(chars, i);
+      if (ctx && (chars[ctx.nextLetterIdx] === BAA || chars[ctx.nextLetterIdx] === MEEM)) {
+        paintThrough(i, ctx.nextLetterIdx, COLORS.ghunnah);
+      }
+      continue;
+    }
+
+    // Tanween : Iqlab / Ikhfa / Idgham. Warsh et Qaloun notent l'iqlab du
+    // tanween par une voyelle simple suivie du petit meem.
     const isTanween = TANWEEN_MARKS.has(ch);
-    const isNoonSakin = ch === SUKUN && prev === NOON;
-    if (isTanween || isNoonSakin) {
-      const triggerLetterIdx = isNoonSakin ? i - 1 : i - 1; // letter carrying the mark
+    const isIqlabMeem = (ch === SMALL_HIGH_MEEM || ch === SMALL_LOW_MEEM) && prev !== NOON && !TANWEEN_MARKS.has(prev);
+    if (isTanween || isIqlabMeem) {
       const nextLetterIdx = findNextLetter(chars, i + 1);
       if (nextLetterIdx !== -1) {
         const nextLetter = chars[nextLetterIdx];
         let color: string | null = null;
         if (nextLetter === BAA) color = COLORS.iqlab;
+        else if (isIqlabMeem) color = null;
         else if (IDGHAM_GHUNNAH_LETTERS.has(nextLetter)) color = COLORS.idghamGhunnah;
         else if (nextLetter === 'ر' || nextLetter === 'ل') color = COLORS.silent;
         else if (IKHFA_LETTERS.has(nextLetter)) color = COLORS.ikhfa;
         if (color) {
-          paint(triggerLetterIdx, color);
-          paint(i, color);
-          paint(nextLetterIdx, color);
-        }
-      }
-      continue;
-    }
-
-    // Meem-sakin (مْ) : ikhfa shafawi devant ب (rouge), idgham shafawi devant م (violet)
-    if (ch === SUKUN && prev === MEEM) {
-      const nextLetterIdx = findNextLetter(chars, i + 1);
-      if (nextLetterIdx !== -1) {
-        const nextLetter = chars[nextLetterIdx];
-        const color =
-          nextLetter === BAA
-            ? COLORS.ikhfa
-            : nextLetter === MEEM
-              ? COLORS.idghamGhunnah
-              : null;
-        if (color) {
-          paint(i - 1, color);
+          paint(carrierOf(i), color);
           paint(i, color);
           paint(nextLetterIdx, color);
         }
@@ -215,14 +257,13 @@ export const applyAutoTajweed = (text: string): string => {
   // autre <span> est dessiné seul, sous forme de cercle noir élargissant la
   // ligne. Chaque signe prend donc la couleur de sa lettre.
   for (let k = 1; k < chars.length; k++) {
-    const isMark = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/.test(chars[k]);
-    if (isMark && !/\s/.test(chars[k - 1])) colors[k] = colors[k - 1];
+    if (MARK_RE.test(chars[k]) && !/\s/.test(chars[k - 1])) colors[k] = colors[k - 1];
   }
 
   // Build HTML by grouping consecutive characters sharing the same color
   let html = '';
-  let i = 0;
-  while (i < chars.length) {
+  let i = start;
+  while (i < end) {
     const color = colors[i];
     if (!color) {
       html += escapeHtml(chars[i]);
@@ -230,7 +271,7 @@ export const applyAutoTajweed = (text: string): string => {
       continue;
     }
     let j = i;
-    while (j < chars.length && colors[j] === color) j++;
+    while (j < end && colors[j] === color) j++;
     const segment = chars.slice(i, j).map(escapeHtml).join('');
     html += `<span style="color: ${color};">${segment}</span>`;
     i = j;

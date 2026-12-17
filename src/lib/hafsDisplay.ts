@@ -16,11 +16,3 @@ export function hafsDisplayText(text: string): string {
     .replace(/\u0643\u064E\u0644\u0651\u064E(?:\u0627\u0653|\u0622)/g, '\u0643\u064E\u0644\u0651\u064E\u0627' + KALLA_MADD_MARK)
     .replace(/(\u0644[\u064B-\u0652\u06E1]*)\u0640(?:\u0654\u064E|\u064E\u0654)\u0627/g, '$1\u0623\u0653');
 }
-
-/** Marqueur interne retiré par applyAutoTajweed après avoir coloré la lettre non prononcée. */
-export const HAFS_SILENT_MARK = '\uE054';
-
-/** Conserve le sens du petit zéro U+06DF malgré son remplacement visuel par un sukun. */
-export function hafsTajweedDisplayText(text: string): string {
-  return hafsDisplayText(text.replace(/\u06DF/g, `\u0652${HAFS_SILENT_MARK}`));
-}
