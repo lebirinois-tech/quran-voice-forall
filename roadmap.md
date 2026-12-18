@@ -2,9 +2,9 @@
 - [x] Ajouter Mémorisation visuelle pour les trois Mushafs : page centrale, versets thématiques autour et double surbrillance audio.
 - [x] Retirer les menus intermédiaires du mode Versets sans retirer les commandes des pages.
 - [x] Vérifier les trois riwayat à 360/768/1280 px, la navigation et la double surbrillance (audio simulé) ; 195 tests réussis.
-- [ ] Publier les changements enregistrés.
+- [x] Publication demandée le 18 décembre 2026 après validation.
 - [x] Corriger dans les trois Mushafs la noun sakina non marquée (ikhfa/idgham), le tanween et les lettres portant le petit zéro, sans changer le texte ni les lignes ; vérifier les pages 2 et 3 en Pages/Versets.
-- [ ] Publier après validation le correctif Tajweed et les changements enregistrés en attente.
+- [x] Publication demandée pour le correctif Tajweed et les changements enregistrés en attente (18 décembre 2026).
 - [x] Ghunnah de la noun : vert vérifié dans Hafs, Warsh et Qaloun, en Pages et Versets ; 175 tests réussis, dont les clusters des trois corpus et la conservation du texte ; aucun changement des lignes.
 - [x] Rétablir dans Pages/Versets le menu de fin avec effets ; Conserver doit garder le MP3 avec l’effet choisi, sans modifier le microphone.
 - [x] En-tête Mushaf : détection cerclée retirée, micro à gauche et nom complet agrandi ; affichage sans débordement et ouverture du menu vérifiés à 320, 360 et 768 px.
