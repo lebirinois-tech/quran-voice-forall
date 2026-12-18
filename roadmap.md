@@ -45,4 +45,4 @@
 - [x] Warsh/Qaloun : seuls les chiffres 1, 2, 3 restent en fin de verset (18 déc.) ; ornement en double retiré de la page et des versets autour.
 - [ ] Mémorisation visuelle : bouton de lecture réduit, cadres resserrés ; contrôle final des 604 pages en cours (Hafs petite TV et téléphone, Warsh TV) — résultats dans /tmp/browser/all-pages/r_*.txt.
 - [x] Mémorisation visuelle sur téléphone : versets du haut et des côtés réduits, deux lignes de versets en bas (page 528 vérifiée à l'écran, 18 déc.).
-- [ ] Copies Word (18 déc. soir) : les refaire avec l'aspect de l'application sur ordinateur (page Tajweed au centre, versets autour, couleurs des thèmes), au format paysage du modèle fourni par l'utilisateur ; une image de page par feuille.
+- [ ] Copies Word (18 déc. soir) : les refaire avec l'aspect de l'application sur ordinateur (page Tajweed au centre, versets autour, couleurs des thèmes), au format paysage du modèle fourni par l'utilisateur ; document modifiable : versets autour en cadres de texte Tajweed aux couleurs des thèmes, numéro du verset 1, 2, 3 en fin de verset (pas d'étiquette), page centrale en image fidèle (choix par défaut).
