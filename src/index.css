@@ -442,7 +442,10 @@
 .visual-verses--left { grid-area: left; flex-direction: column; justify-content: safe center; }
 .visual-verse { display: flex; flex-direction: column; flex: 0 0 auto; min-height: 0; max-height: 100%; border: 2px solid; border-radius: 14px; padding: 6px; font-family: Amiri, serif; font-size: var(--visual-verse-font, clamp(13px, 1.7vw, 23px)); line-height: 1.8; text-align: center; color: hsl(var(--foreground)); max-width: 100%; overflow-wrap: anywhere; }
 /* Only the text scrolls inside a long verse; its reference and play control stay visible. */
-.visual-verse-text { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; font-weight: 700; }
+.visual-verse-text { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; font-weight: 700; }
+/* Le texte déborde d'un pixel sur certains appareils : sans cette règle, un fin ascenseur
+   gris apparaît le long du bord gauche de la carte, à la fin du verset. */
+.visual-verse-text::-webkit-scrollbar { width: 0; height: 0; display: none; }
 /* A long verse receives a wider card than its short neighbours in the same row. */
 .visual-verses--top .visual-verse, .visual-verses--bottom .visual-verse { flex: var(--visual-weight, 1) 1 0; min-width: 150px; max-width: max(520px, calc(var(--visual-weight, 1) * 2.5px)); }
 /* Flowing Mushaf pages: the coloured band of a line must stay under the letters and signs hanging from the line above. */
