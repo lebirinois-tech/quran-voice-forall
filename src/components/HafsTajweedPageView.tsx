@@ -949,6 +949,7 @@ export const HafsTajweedPageView = ({
         <VisualMemorization enabled={visualMode} currentSurah={surahNumber} currentVerse={currentVerse}
           playing={isAudioPlaying && highlightCurrentVerse}
           onPlay={(s, v) => onVisualVersePlay?.(s, v)}
+          onTafsir={(s, v) => { setMenuSurah(s); setDetailMode('verse'); setDetailVerse(v); }}
           verses={pageSections.flatMap(section => section.groups.flatMap(group => group.verses.map(v => ({ surah: section.surahNumber, verse: v.number, audioVerses: visualAudioReferences(riwaya, section.surahNumber, v.number), html: v.html, theme: group.theme }))))}>
         <div
           className="mx-auto h-full w-full overflow-hidden [container-type:inline-size]"
