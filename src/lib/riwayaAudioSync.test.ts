@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { getRiwayaAudioRuns, riwayaAudioPage, riwayaTextByAudioVerse } from './riwayaAudioSync';
+import { getRiwayaAudioRuns, riwayaAudioHtml, riwayaAudioPage, riwayaTextByAudioVerse, stripVerseEndNumber } from './riwayaAudioSync';
 
 interface NativeVerse { sura_no: number; aya_no: number; aya_text: string }
 for (const riwaya of ['warsh', 'qalun'] as const) {
@@ -42,3 +42,12 @@ for (const riwaya of ['warsh', 'qalun'] as const) {
     });
   });
 }
+describe('verse end numbers', () => {
+  it('removes the Eastern-digit verse number so only the 1, 2, 3 marker remains', () => {
+    expect(stripVerseEndNumber('هُمُ اُ۬لْمُفْلِحُونَۖ\u00a0٤')).toBe('هُمُ اُ۬لْمُفْلِحُونَۖ');
+    expect(riwayaAudioHtml('هُمُ اُ۬لْمُفْلِحُونَۖ\u00a0٢٨٥', 'warsh', 2, 4)).not.toMatch(/[\u0660-\u0669]/);
+  });
+  it('keeps the Quran text itself unchanged', () => {
+    expect(stripVerseEndNumber('وَبِالَاخِرَةِ هُمْ يُوقِنُونَ')).toBe('وَبِالَاخِرَةِ هُمْ يُوقِنُونَ');
+  });
+});

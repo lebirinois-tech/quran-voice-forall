@@ -10,8 +10,12 @@ export function getRiwayaAudioRuns(riwaya: IndexedRiwaya, surah: number, verse: 
   return index[riwaya][String(surah)]?.[String(verse)] ?? [];
 }
 
+/** The dataset ends each verse with its number in Eastern digits; the app draws its own 1, 2, 3 marker instead. */
+export const stripVerseEndNumber = (text: string) => text.replace(/[\s\u00a0]*[\u0660-\u0669\u06f0-\u06f9]+\s*$/, '');
+
 /** Split at metadata offsets only: all spelling, marks and whitespace stay intact. */
-export function riwayaAudioHtml(text: string, riwaya: IndexedRiwaya, surah: number, verse: number): string {
+export function riwayaAudioHtml(source: string, riwaya: IndexedRiwaya, surah: number, verse: number): string {
+  const text = stripVerseEndNumber(source);
   return getRiwayaAudioRuns(riwaya, surah, verse).map(([audioVerse, start, end]) =>
     `<span data-audio-verse="${audioVerse}">${sanitizeTajweedHtml(applyAutoTajweed(text.slice(start, end), { before: text.slice(0, start).trim() || undefined, after: text.slice(end).trim() || undefined }))}</span>`
   ).join('') || sanitizeTajweedHtml(applyAutoTajweed(text));

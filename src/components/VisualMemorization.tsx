@@ -38,16 +38,22 @@ export function VisualMemorization({ enabled, riwaya = 'hafs', verses, currentSu
       if (!width || !root.clientHeight || !pageCell) return;
       const phone = width <= 600;
       const largest = phone ? 13 : Math.round(Math.min(23, Math.max(13, Math.min(width * 0.017, root.clientHeight * 0.03))));
-      const smallest = phone ? 13 : 11;
+      // Phones shrink the text of crowded pages so that every verse stays in view.
+      const smallest = phone ? 9 : 11;
       const overflows = () => Array.from(root.querySelectorAll<HTMLElement>('.visual-verses, .visual-verse-text'))
         .some(el => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
-      for (let size = largest; ; size -= 1) {
+      // Pages with many verses: the side columns pass to two cards per row before the text gets smaller.
+      const fits = (size: number, dense: boolean) => {
+        root.toggleAttribute('data-dense', dense);
         root.style.setProperty('--visual-verse-font', `${size}px`);
         const pageWidth = Math.min(pageCell.clientHeight * 0.7, width * (phone ? 0.545 : 0.46));
         root.style.setProperty('--visual-page-width', `${Math.round(pageWidth)}px`);
         // The central page keeps more than half of the height while the cards stay readable.
-        const pageTooShort = !phone && size > 12 && pageCell.clientHeight < root.clientHeight * 0.56;
-        if (size <= smallest || (!overflows() && !pageTooShort)) break;
+        const pageTooShort = phone ? size > 10 && pageCell.clientHeight < root.clientHeight * 0.45 : size > 12 && pageCell.clientHeight < root.clientHeight * 0.56;
+        return !overflows() && !pageTooShort;
+      };
+      for (let size = largest; ; size -= 1) {
+        if (fits(size, false) || (!phone && fits(size, true)) || size <= smallest) break;
       }
     };
     const observer = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); });
@@ -69,7 +75,7 @@ export function VisualMemorization({ enabled, riwaya = 'hafs', verses, currentSu
         return <div key={`${item.surah}:${item.verse}`} aria-current={active ? 'true' : undefined}
           data-visual-verse={`${item.surah}:${item.verse}`}
           className={cn('visual-verse tajweed-text', active && 'visual-verse--active')}
-          style={{ backgroundColor: item.theme ? `hsl(${item.theme.bgHsl})` : 'hsl(var(--card))', borderColor: item.theme ? `hsl(${item.theme.hsl})` : 'hsl(var(--primary) / .4)' }}>
+          style={{ ['--visual-weight' as string]: Math.max(30, item.html.replace(/<[^>]*>/g, '').length), backgroundColor: item.theme ? `hsl(${item.theme.bgHsl})` : 'hsl(var(--card))', borderColor: item.theme ? `hsl(${item.theme.hsl})` : 'hsl(var(--primary) / .4)' }}>
           <div className="flex shrink-0 items-center justify-center gap-1">
             <span className="text-[0.7em] font-sans text-muted-foreground">{item.surah}:{item.verse}</span>
           <button type="button" aria-label={`${t('play')} ${item.surah}:${item.verse}`} aria-current={active ? 'true' : undefined}
@@ -79,7 +85,7 @@ export function VisualMemorization({ enabled, riwaya = 'hafs', verses, currentSu
               if (end !== start) onPlay(item.surah, start, end);
               else onPlay(item.surah, start);
             }}
-            className="flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-md border border-primary/30 text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            className="visual-verse-play flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-md border border-primary/30 text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
             <Play className="h-4 w-4" aria-hidden="true" />
           </button>
           </div>
