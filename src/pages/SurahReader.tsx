@@ -9,6 +9,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Header } from '@/components/Header';
 import { VerseCard } from '@/components/VerseCard';
+import { VersePlaybackDialog, type VersePlaybackRequest } from '@/components/VersePlaybackDialog';
 import { VerseRecorder } from '@/components/VerseRecorder';
 import { HafsTajweedPageView } from '@/components/HafsTajweedPageView';
 import { MushafPageBadge } from '@/components/MushafPageBadge';
@@ -78,7 +79,7 @@ const SurahReader = () => {
   const [juzInput, setJuzInput] = useState('');
   const appSettings = useAppSettings();
   const visualMode = useVisualReadingMode();
-  const pendingVisualPlay = useRef<{ surah: number; verse: number } | null>(null);
+  const [versePlayback, setVersePlayback] = useState<VersePlaybackRequest | null>(null);
   const openDetectedPage = (location: SearchVerse) => {
     if (!appSettings.textDisplayStyle.startsWith('pages-')) {
       appSettings.onTextDisplayStyleChange(appSettings.textDisplayStyle === 'warsh-tajweed' ? 'pages-warsh'
@@ -194,17 +195,10 @@ const SurahReader = () => {
     onVerseChange: handleVerseChange,
   });
 
-  const playVisualVerse = (targetSurah: number, verse: number) => {
-    if (targetSurah === num) { quranAudio.playVerse(verse); return; }
-    pendingVisualPlay.current = { surah: targetSurah, verse };
-    navigate(`/surah/${targetSurah}?page=${currentMushafPage ?? 1}`);
+  const playVisualVerse = (targetSurah: number, verse: number, endVerse?: number) => {
+    if (RECITERS[appSettings.reciter].fullSurah) { setRecitationMenuOpen(true); return; }
+    setVersePlayback({ surah: targetSurah, verse, endVerse });
   };
-  useEffect(() => {
-    const pending = pendingVisualPlay.current;
-    if (!pending || pending.surah !== num || isLoadingVerses || !verses.length) return;
-    pendingVisualPlay.current = null;
-    quranAudio.playVerse(pending.verse);
-  }, [num, isLoadingVerses, verses, quranAudio.playVerse]);
 
   const playReadingRange = (start: number, end: number, repeatCount: number) => {
     if (start === end) {
@@ -926,7 +920,8 @@ const SurahReader = () => {
                                 tajweedHtml={versesTajweed[verse.number]}
                                 warshText={warshVerses[verse.number]}
                                 qalunText={qalunVerses[verse.number]}
-                                onPlay={() => quranAudio.playVerse(verse.number)}
+                                onPlay={() => quranAudio.isPlaying && quranAudio.currentVerse === verse.number
+                                  ? quranAudio.pause() : playVisualVerse(num, verse.number)}
                                 onBookmark={isAuthenticated ? () => handleSaveProgress(verse.number) : undefined}
                                 isBookmarked={getSurahProgress(num)?.verse_number === verse.number}
                                 /* Masqué pendant la session de mémorisation pour les versets sélectionnés. */
@@ -1001,6 +996,21 @@ const SurahReader = () => {
         ),
       })}
 
+      {versePlayback && <VersePlaybackDialog key={`${versePlayback.surah}:${versePlayback.verse}`} request={versePlayback}
+        speed={quranAudio.playbackSpeed} onClose={() => setVersePlayback(null)}
+        onStart={(count, speed) => {
+          quranAudio.changeSpeed(speed);
+          handleRecitationStart({
+            surah: versePlayback.surah, verse: versePlayback.verse,
+            gapMultiplier: 0, repeat: { mode: 'none', count: 1 },
+            session: {
+              start: { surah: versePlayback.surah, verse: versePlayback.verse },
+              end: { surah: versePlayback.surah, verse: versePlayback.endVerse ?? versePlayback.verse },
+              passageCount: count, completedPassages: 0,
+            },
+          });
+          setVersePlayback(null);
+        }} />}
       <RecitationMenu
         open={recitationMenuOpen}
         onOpenChange={setRecitationMenuOpen}

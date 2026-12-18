@@ -42,7 +42,7 @@ import { visualAudioReferences } from '@/lib/visualMemorization';
 
 interface HafsTajweedPageViewProps {
   visualMode?: boolean;
-  onVisualVersePlay?: (surah: number, verse: number) => void;
+  onVisualVersePlay?: (surah: number, verse: number, endVerse?: number) => void;
   selection?: VerseSelection | null;
   onSelectVerse?: (location: QuranLocation) => void;
   surahNumber: number;
@@ -952,7 +952,7 @@ export const HafsTajweedPageView = ({
         {/* Cadre de page façon Mushaf : bordure double, contenu centré */}
         <VisualMemorization enabled={visualMode} currentSurah={surahNumber} currentVerse={currentVerse}
           playing={isAudioPlaying && highlightCurrentVerse}
-          onPlay={(s, v) => onVisualVersePlay?.(s, v)}
+          onPlay={(s, v, end) => onVisualVersePlay?.(s, v, end)}
           onTafsir={(s, v) => { setMenuSurah(s); setDetailMode('verse'); setDetailVerse(v); }}
           verses={pageSections.flatMap(section => section.groups.flatMap(group => group.verses.map(v => ({ surah: section.surahNumber, verse: v.number, audioVerses: visualAudioReferences(riwaya, section.surahNumber, v.number), html: v.html, theme: group.theme }))))}>
         <div

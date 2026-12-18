@@ -13,7 +13,7 @@ interface Props {
   currentSurah: number;
   currentVerse?: number;
   playing?: boolean;
-  onPlay: (surah: number, verse: number) => void;
+  onPlay: (surah: number, verse: number, endVerse?: number) => void;
   onTafsir: (surah: number, verse: number) => void;
   children: ReactNode;
 }
@@ -42,7 +42,12 @@ export function VisualMemorization({ enabled, verses, currentSurah, currentVerse
           <span lang="ar" dangerouslySetInnerHTML={{ __html: sanitizeTajweedHtml(item.html) }} />
           </button>
           <button type="button" aria-label={`${t('play')} ${item.surah}:${item.verse}`} aria-current={active ? 'true' : undefined}
-            onClick={() => onPlay(item.surah, item.audioVerses[0] ?? item.verse)}
+            onClick={() => {
+              const start = item.audioVerses[0] ?? item.verse;
+              const end = item.audioVerses.at(-1) ?? start;
+              if (end !== start) onPlay(item.surah, start, end);
+              else onPlay(item.surah, start);
+            }}
             className="mx-auto mt-1 flex min-h-9 min-w-9 items-center justify-center rounded-md border border-primary/30 text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
             <Play className="h-4 w-4" aria-hidden="true" />
           </button>
