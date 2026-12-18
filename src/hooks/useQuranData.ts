@@ -132,7 +132,13 @@ export const useQuranData = (surahNumber: number) => {
         // Try loading from offline cache
         const cached = await loadSurahFromCache(surahNumber);
         if (cached) {
-          const cleaned = removeDuplicateBasmala(surahNumber, cached.verses as Verse[], cached.tajweed);
+          // Recolorer le texte gardé hors ligne : les couleurs enregistrées
+          // par une ancienne version ne suivent plus les règles actuelles.
+          const freshTajweed: Record<number, string> = {};
+          (cached.verses as Verse[]).forEach((verse) => {
+            freshTajweed[verse.number] = sanitizeTajweedHtml(applyAutoTajweed(verse.text));
+          });
+          const cleaned = removeDuplicateBasmala(surahNumber, cached.verses as Verse[], freshTajweed);
           setVerses(cleaned.verses);
           setVersesTajweed(cleaned.tajweed);
           setIsOffline(true);

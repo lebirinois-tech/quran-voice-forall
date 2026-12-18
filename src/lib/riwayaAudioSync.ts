@@ -13,7 +13,7 @@ export function getRiwayaAudioRuns(riwaya: IndexedRiwaya, surah: number, verse: 
 /** Split at metadata offsets only: all spelling, marks and whitespace stay intact. */
 export function riwayaAudioHtml(text: string, riwaya: IndexedRiwaya, surah: number, verse: number): string {
   return getRiwayaAudioRuns(riwaya, surah, verse).map(([audioVerse, start, end]) =>
-    `<span data-audio-verse="${audioVerse}">${sanitizeTajweedHtml(applyAutoTajweed(text.slice(start, end)))}</span>`
+    `<span data-audio-verse="${audioVerse}">${sanitizeTajweedHtml(applyAutoTajweed(text.slice(start, end), { before: text.slice(0, start).trim() || undefined, after: text.slice(end).trim() || undefined }))}</span>`
   ).join('') || sanitizeTajweedHtml(applyAutoTajweed(text));
 }
 
