@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { visualVerseRegions } from '@/lib/visualMemorization';
 import { sanitizeTajweedHtml } from '@/lib/sanitize';
 import { useT } from '@/lib/i18n';
@@ -24,10 +24,44 @@ export function VisualMemorization({ enabled, verses, currentSurah, currentVerse
   useEffect(() => {
     if (enabled && playing) ref.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [enabled, playing, currentSurah, currentVerse]);
+  const layoutKey = verses.map(item => `${item.surah}:${item.verse}:${item.html.length}`).join('|');
+  // Wide screens: one text size for every card, reduced until each verse is fully visible, and a
+  // book-shaped central page whose width follows its height so its lines are neither stretched nor scattered.
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!enabled || !root || typeof ResizeObserver === 'undefined') return;
+    const pageCell = root.querySelector<HTMLElement>('.visual-memorization-page');
+    let frame = 0;
+    const fit = () => {
+      const width = root.clientWidth;
+      if (!width || !root.clientHeight || !pageCell) return;
+      const phone = width <= 600;
+      const largest = phone ? 13 : Math.round(Math.min(23, Math.max(13, Math.min(width * 0.017, root.clientHeight * 0.03))));
+      const smallest = phone ? 13 : 11;
+      const overflows = () => Array.from(root.querySelectorAll<HTMLElement>('.visual-verses, .visual-verse-text'))
+        .some(el => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
+      for (let size = largest; ; size -= 1) {
+        root.style.setProperty('--visual-verse-font', `${size}px`);
+        const pageWidth = Math.min(pageCell.clientHeight * 0.7, width * (phone ? 0.545 : 0.46));
+        root.style.setProperty('--visual-page-width', `${Math.round(pageWidth)}px`);
+        // The central page keeps more than half of the height while the cards stay readable.
+        const pageTooShort = !phone && size > 12 && pageCell.clientHeight < root.clientHeight * 0.56;
+        if (size <= smallest || (!overflows() && !pageTooShort)) break;
+      }
+    };
+    const observer = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); });
+    observer.observe(root);
+    fit();
+    // Quran fonts arrive in several files; each late arrival changes the height of the cards.
+    const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+    fonts?.ready?.then(fit);
+    fonts?.addEventListener?.('loadingdone', fit);
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); fonts?.removeEventListener?.('loadingdone', fit); };
+  }, [enabled, layoutKey]);
   if (!enabled) return <>{children}</>;
-  const regions = visualVerseRegions(verses);
+  const regions = visualVerseRegions(verses, item => `${item.surah}:${item.theme?.id ?? ''}`);
   return <div ref={ref} className="visual-memorization" role="region" aria-label={t('visualMemorization')}>
-    {(['top', 'right', 'bottom', 'left'] as const).map(region => <div key={region} className={`visual-verses visual-verses--${region}`} dir="rtl"
+    {(['top', 'right', 'left', 'bottom'] as const).map(region => <div key={region} className={`visual-verses visual-verses--${region}`} dir="rtl"
       onTouchStart={event => event.stopPropagation()} onTouchEnd={event => event.stopPropagation()}>
       {regions[region].map(item => {
         const active = !!playing && item.surah === currentSurah && item.audioVerses.includes(currentVerse ?? 0);
