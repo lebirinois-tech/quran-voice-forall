@@ -88,6 +88,8 @@ interface HafsTajweedPageViewProps {
   /** Raccourci Paramètres compact au milieu de la barre du bas. */
   toolbarSettings?: ReactNode;
   onSwitchToVerses?: () => void;
+  onSwitchToPages?: () => void;
+  onSwitchToVisual?: () => void;
   /** Affichage en double page : moitié de l'écran occupée par cette page. */
   spreadSide?: 'left' | 'right';
   /** Page compagne (lecture seule) : aucune barre de commandes. */
@@ -153,6 +155,8 @@ export const HafsTajweedPageView = ({
   settingsControls,
   toolbarSettings,
   onSwitchToVerses,
+  onSwitchToPages,
+  onSwitchToVisual,
   spreadSide,
   isCompanion = false,
   twoPageMode = false,
@@ -1495,15 +1499,17 @@ export const HafsTajweedPageView = ({
           <div className="mt-4 space-y-4">
             <section>
               <h4 className="mb-2 text-xs uppercase tracking-wide text-muted-foreground">{t('readingMode')}</h4>
-              <div className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-card p-2">
-                <Button type="button" className="gap-2" aria-pressed="true">
+              <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-card p-2">
+                <Button type="button" variant={!visualMode ? 'default' : 'ghost'} className="h-auto min-h-11 flex-col gap-1 px-1 whitespace-normal text-xs" aria-pressed={!visualMode}
+                  onClick={() => { setMenuOpen(false); onSwitchToPages?.(); }}>
                   <BookOpen className="h-4 w-4" />
                   {t('pages')}
                 </Button>
                 <Button
                   type="button"
                   variant="ghost"
-                  className="gap-2"
+                  className="h-auto min-h-11 flex-col gap-1 px-1 whitespace-normal text-xs"
+                  aria-pressed={false}
                   onClick={() => {
                     setMenuOpen(false);
                     onSwitchToVerses?.();
@@ -1511,6 +1517,12 @@ export const HafsTajweedPageView = ({
                 >
                   <FileText className="h-4 w-4" />
                   {t('verses')}
+                </Button>
+                <Button type="button" variant={visualMode ? 'default' : 'ghost'} aria-pressed={visualMode}
+                  className="h-auto min-h-11 flex-col gap-1 px-1 whitespace-normal text-xs"
+                  onClick={() => { setMenuOpen(false); onSwitchToVisual?.(); }}>
+                  <BookOpen className="h-4 w-4 shrink-0" />
+                  {t('visualMemorization')}
                 </Button>
               </div>
             </section>

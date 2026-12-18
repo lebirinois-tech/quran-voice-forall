@@ -353,9 +353,10 @@ const SurahReader = () => {
   const isMushafMode = isMushafImageMode;
 
   const switchToPages = useCallback(() => {
-    const target = appSettings.textDisplayStyle === 'warsh-tajweed'
+    setVisualReadingMode(false);
+    const target = appSettings.textDisplayStyle.includes('warsh')
       ? 'pages-warsh'
-      : appSettings.textDisplayStyle === 'qalun-tajweed'
+      : appSettings.textDisplayStyle.includes('qalun')
         ? 'pages-qalun'
         : 'pages-hafs';
     appSettings.onTextDisplayStyleChange(target);
@@ -737,6 +738,8 @@ const SurahReader = () => {
               settingsControls={mushafSettingsControls}
               toolbarSettings={toolbarSettingsShortcut}
               onSwitchToVerses={switchToVerses}
+              onSwitchToPages={switchToPages}
+              onSwitchToVisual={() => { switchToPages(); setVisualReadingMode(true); }}
               spreadSide={spreadActive ? (currentMushafPage! % 2 === 1 ? 'right' : 'left') : undefined}
               twoPageMode={twoPageMode}
               onToggleTwoPage={!visualMode && isWideScreen ? toggleTwoPageMode : undefined}

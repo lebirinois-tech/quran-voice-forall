@@ -10,6 +10,7 @@ import { VoiceCommandButton } from '@/components/VoiceCommandButton';
 import { VoiceCommandHelp } from '@/components/VoiceCommandHelp';
 import { useVoiceCommands } from '@/hooks/useVoiceCommands';
 import { useAppSettings } from '@/hooks/useAppSettings';
+import { useVisualReadingMode, setVisualReadingMode } from '@/hooks/useVisualReadingMode';
 import { useAuth } from '@/hooks/useAuth';
 import { useReadingProgress } from '@/hooks/useReadingProgress';
 import { surahs, surahPageStart, juzMapping, juzReaderUrl } from '@/data/surahs';
@@ -31,6 +32,7 @@ const Index = () => {
   const [juzNumber, setJuzNumber] = useState('');
   const [isAccessibilityMode, setIsAccessibilityMode] = useState(false);
   const appSettings = useAppSettings();
+  const visualMode = useVisualReadingMode();
   const t = useT();
   const { isIOS, install } = usePwaInstall();
   const handleInstallLink = (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -256,53 +258,24 @@ const Index = () => {
 
         <OfflineRiwayatStatus />
 
-        {/* Mode de lecture : Versets / Pages */}
-        <section className="mb-6 max-w-md mx-auto animate-fade-in">
-          <div className="bg-card border border-border rounded-xl p-2 flex gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                appSettings.onTextDisplayStyleChange(
-                  appSettings.textDisplayStyle === 'pages-warsh'
-                    ? 'warsh-tajweed'
-                    : appSettings.textDisplayStyle === 'pages-qalun'
-                      ? 'qalun-tajweed'
-                      : 'tajweed'
-                )
-              }
-              className={cn(
-                'flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-lg text-sm font-medium transition-all',
-                appSettings.textDisplayStyle.startsWith('pages-')
-                  ? 'text-muted-foreground hover:bg-muted'
-                  : 'bg-primary text-primary-foreground shadow'
-              )}
-              aria-pressed={!appSettings.textDisplayStyle.startsWith('pages-')}
-            >
-              <FileText className="h-4 w-4" />
-              <span>{t('verses')} <span className="opacity-70 text-xs">/ {t.alt('verses')}</span></span>
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                appSettings.onTextDisplayStyleChange(
-                  appSettings.textDisplayStyle === 'warsh-tajweed'
-                    ? 'pages-warsh'
-                    : appSettings.textDisplayStyle === 'qalun-tajweed'
-                      ? 'pages-qalun'
-                      : 'pages-hafs'
-                )
-              }
-              className={cn(
-                'flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-lg text-sm font-medium transition-all',
-                appSettings.textDisplayStyle.startsWith('pages-')
-                  ? 'bg-primary text-primary-foreground shadow'
-                  : 'text-muted-foreground hover:bg-muted'
-              )}
-              aria-pressed={appSettings.textDisplayStyle.startsWith('pages-')}
-            >
-              <BookOpen className="h-4 w-4" />
-              <span>{t('pages')} <span className="opacity-70 text-xs">/ {t.alt('pages')}</span></span>
-            </button>
+        {/* Les trois modes de lecture, directement accessibles. */}
+        <section className="mb-6 max-w-lg mx-auto animate-fade-in">
+          <div role="group" aria-label={t('readingMode')} className="bg-card border border-border rounded-xl p-2 grid grid-cols-3 gap-1.5">
+            {(['verses', 'pages', 'visual'] as const).map(mode => {
+              const active = mode === 'visual' ? visualMode : !visualMode && appSettings.textDisplayStyle.startsWith('pages-') === (mode === 'pages');
+              const label = mode === 'visual' ? 'visualMemorization' : mode;
+              const Icon = mode === 'verses' ? FileText : mode === 'visual' ? Layers : BookOpen;
+              return <button key={mode} type="button" aria-pressed={active} aria-label={t(label)}
+                onClick={() => {
+                  const qiraat = appSettings.textDisplayStyle.includes('warsh') ? 'warsh' : appSettings.textDisplayStyle.includes('qalun') ? 'qalun' : 'hafs';
+                  appSettings.onTextDisplayStyleChange(mode === 'verses' ? qiraat === 'hafs' ? 'tajweed' : `${qiraat}-tajweed` : `pages-${qiraat}`);
+                  setVisualReadingMode(mode === 'visual');
+                }}
+                className={cn('min-w-0 flex flex-col items-center justify-center gap-1 py-3 px-1 rounded-lg text-xs sm:text-sm font-medium transition-all', active ? 'bg-primary text-primary-foreground shadow' : 'text-muted-foreground hover:bg-muted')}>
+                <Icon className="h-4 w-4 shrink-0" />
+                <span>{t(label)}</span><span className="opacity-70 text-[10px]">{t.alt(label)}</span>
+              </button>;
+            })}
           </div>
 
           {/* Riwaya : Hafs / Warsh / Qalun (Tajweed) — s'applique au mode choisi */}

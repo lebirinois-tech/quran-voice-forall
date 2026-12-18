@@ -235,7 +235,7 @@ export const SettingsDialog = ({
               <BookOpen className="h-3.5 w-3.5 text-primary" />
               {t('readingMode')}
             </Label>
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-3 gap-1.5">
               {([
                 { id: 'verses', pages: false, nameKey: 'verses' as const, descKey: 'readingModeVersesDesc' as const, icon: List },
                 { id: 'pages', pages: true, nameKey: 'pages' as const, descKey: 'readingModePagesDesc' as const, icon: BookOpen },
@@ -287,7 +287,7 @@ export const SettingsDialog = ({
                 const target = `pages-${activeQiraat}` as TextDisplayStyle;
                 onTextDisplayStyleChange(target);
                 setVisualReadingMode(true);
-              }} className={cn('col-span-2 rounded-lg border-2 p-2 text-start', visualMode ? 'border-primary bg-primary/10 ring-2 ring-primary/30' : 'border-border bg-muted/50')}>
+              }} className={cn('min-w-0 rounded-lg border-2 p-2 text-start', visualMode ? 'border-primary bg-primary/10 ring-2 ring-primary/30' : 'border-border bg-muted/50')}>
                 <span className="flex items-center gap-1.5 text-xs font-semibold"><BookOpen className="h-3.5 w-3.5 text-primary" />{t('visualMemorization')}{visualMode && <Check className="h-3 w-3 text-primary" />}</span>
                 <span className="mt-1 block text-[10px] text-muted-foreground">{t('visualMemorizationDesc')}</span>
               </button>
