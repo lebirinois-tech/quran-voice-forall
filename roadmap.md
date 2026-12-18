@@ -1,4 +1,5 @@
 # Finalisation demandée
+- [x] Project monitoring : un MP3 sans mots reconnus ne peut pas marquer un passage comme mémorisé ; menu, écoute, effets et suppression préservés ; sauvegarde évaluée et absence de faux repères vérifiées dans le Mushaf avec reconnaissance simulée ; 200 tests réussis.
 - [x] Mémorisation visuelle : lecture en haut à côté du numéro ; boutons accessibles vérifiés sur les pages 1, 3, 48, 50, 303, 585 et 604 dans les trois Mushafs, de 320 à 1280 px et en paysage ; 199 tests réussis.
 - [x] Ajouter Mémorisation visuelle pour les trois Mushafs : page centrale, versets thématiques autour et double surbrillance audio.
 - [x] Retirer les menus intermédiaires du mode Versets sans retirer les commandes des pages.

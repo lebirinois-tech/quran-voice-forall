@@ -270,8 +270,9 @@ const HifzControl = ({ embedded }: { embedded?: HifzEmbedded } = {}) => {
   useEffect(() => { if (!audioUrl) setEndMenuOpen(false); }, [audioUrl]);
 
   const reset = () => { bestSavedRef.current = false; clearAudio(); finalRef.current = ''; setTranscript(''); setFinished(false); setSelected(null); setReviewSaved(false); setSpeechError(''); };
+  const canKeepResult = finished && !!transcript.trim() && !listening && !recordingTail && !recordingProcessing;
   const saveResult = () => {
-    if (reviewSaved) return;
+    if (!canKeepResult || reviewSaved) return;
     const matching = trackedEntry ?? plan.entries.find(e => JSON.stringify(e.ranges) === JSON.stringify(ranges));
     const saved = matching ? plan.review(matching.id, scoreToGrade(score), score) : (() => {
       const label = scope === 'pages' ? `Pages ${pageStart}–${pageEnd}` : `${surahs.find(s => s.number === surah)?.name} · versets ${from}–${to}`;
@@ -535,7 +536,7 @@ const HifzControl = ({ embedded }: { embedded?: HifzEmbedded } = {}) => {
   const [playingBack, setPlayingBack] = useState(false);
   // From the reader: keeping marks every verse of the passage in the Mushaf and stores the recording for replay.
   const keepEmbedded = async (recording?: Blob) => {
-    if (!embedded) return;
+    if (!embedded || !canKeepResult) return;
     try {
       await saveHifzKept({ key: bestKey, ranges, score, date: new Date().toISOString(), audio: recording ?? audioBlobRef.current ?? undefined });
       toast.success(L('Récitation conservée : les versets sont marqués.','حُفظت التلاوة ووُسمت الآيات.','Recitation kept: the verses are marked.'));
@@ -668,7 +669,8 @@ const HifzControl = ({ embedded }: { embedded?: HifzEmbedded } = {}) => {
               <DialogTitle>{L('Fin de la récitation','انتهت التلاوة','Recitation finished')}</DialogTitle>
               <DialogDescription>{finished ? `${score}% ${L('de justesse','نسبة الصواب','accuracy')} · ` : ''}{L('Écoutez votre enregistrement, choisissez un effet, puis conservez-le ou supprimez-le.','استمع إلى تسجيلك واختر تأثيرًا، ثم احفظه أو احذفه.','Listen to your recording, choose an effect, then keep or delete it.')}</DialogDescription>
             </DialogHeader>
-            {audioUrl && <RecordingEffectsPlayer src={audioUrl} filename={`controle-hifz-sourate-${surah}-${from}-${to}.${audioExt}`} onKeep={embedded ? keepEmbedded : () => setEndMenuOpen(false)} download={!embedded} />}
+            {embedded && !finished && <p role="status" className="text-sm text-muted-foreground">{L('Aucun mot reconnu : le passage n’est pas évalué et ne peut pas être marqué comme mémorisé.','لم تُتعرّف أي كلمة: لم يُقيّم المقطع ولا يمكن وسمه كمحفوظ.','No words recognized: this passage is unscored and cannot be marked as memorized.')}</p>}
+            {audioUrl && <RecordingEffectsPlayer src={audioUrl} filename={`controle-hifz-sourate-${surah}-${from}-${to}.${audioExt}`} onKeep={embedded ? keepEmbedded : () => setEndMenuOpen(false)} download={!embedded} keepDisabled={!!embedded && !canKeepResult} />}
             <DialogFooter className="flex-row flex-wrap justify-center gap-2 sm:justify-center">
               <Button variant="destructive" onClick={() => { clearAudio(); setEndMenuOpen(false); toast.success(L('Enregistrement effacé','تم حذف التسجيل','Recording deleted')); }} className="gap-2"><Trash2 className="h-4 w-4" /> {L('Supprimer','حذف','Delete')}</Button>
               <Button variant="outline" onClick={() => setEndMenuOpen(false)}>{L('Fermer','إغلاق','Close')}</Button>
@@ -722,7 +724,7 @@ const HifzControl = ({ embedded }: { embedded?: HifzEmbedded } = {}) => {
               aria-label={finished || audioUrl ? L('Recommencer','إعادة','Start again') : L('Commencer','بدء','Start')} title={finished || audioUrl ? L('Recommencer','إعادة','Start again') : L('Commencer','بدء','Start')}>
               {starting ? <Loader2 className="animate-spin" /> : finished || audioUrl ? <RotateCcw /> : <Mic />}
             </Button>
-            <Button size="icon" className="h-12 w-12 rounded-full" onClick={() => { if (audioUrl) setEndMenuOpen(true); else void keepEmbedded(); }} disabled={!finished || recordingTail || recordingProcessing} aria-label={L('Conserver','حفظ','Keep')} title={L('Conserver','حفظ','Keep')}><Save /></Button>
+            <Button size="icon" className="h-12 w-12 rounded-full" onClick={() => { if (audioUrl) setEndMenuOpen(true); else void keepEmbedded(); }} disabled={!canKeepResult} aria-label={L('Conserver','حفظ','Keep')} title={L('Conserver','حفظ','Keep')}><Save /></Button>
             <Button variant="outline" className="h-12 gap-0.5 rounded-full px-3" onClick={() => { const a = playbackRef.current; if (!a) return; if (a.paused) void a.play().catch(() => undefined); else a.pause(); }} disabled={!audioUrl || recordingTail || recordingProcessing}
               aria-label={playingBack ? L('Arrêter l’écoute','إيقاف الاستماع','Stop listening') : L('Écouter l’enregistrement','الاستماع إلى التسجيل','Listen to the recording')} title={L('Écouter','استماع','Listen')}>
               <Volume2 />{playingBack ? <Pause className="!h-3 !w-3" /> : <Play className="!h-3 !w-3" />}

@@ -7,11 +7,12 @@ import { recordingMp3Filename, recordingToMp3 } from '@/lib/recordingMp3';
 import { useAppLang } from '@/lib/i18n';
 import { toast } from 'sonner';
 
-export function RecordingEffectsPlayer({ src, filename, onKeep, download = true }: {
+export function RecordingEffectsPlayer({ src, filename, onKeep, download = true, keepDisabled = false }: {
   src: string;
   filename: string;
   onKeep?: (mp3: Blob) => void | Promise<void>;
   download?: boolean;
+  keepDisabled?: boolean;
 }) {
   const lang = useAppLang();
   const L = (fr: string, ar: string, en: string) => lang === 'ar' ? ar : lang === 'en' ? en : fr;
@@ -51,6 +52,7 @@ export function RecordingEffectsPlayer({ src, filename, onKeep, download = true 
     } finally { if (id === request.current) setBusy(false); }
   };
   const keep = async () => {
+    if (keepDisabled || busy) return;
     const id = ++request.current;
     setBusy(true);
     try {
@@ -88,6 +90,6 @@ export function RecordingEffectsPlayer({ src, filename, onKeep, download = true 
       </Select>
       {busy && <Loader2 role="status" aria-label={L('Application de l’effet','تطبيق التأثير','Applying effect')} className="h-4 w-4 animate-spin" />}
     </div>
-    <Button size="sm" disabled={busy} onClick={() => void keep()} className="gap-2">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}{L('Conserver','حفظ','Keep')} MP3</Button>
+    <Button size="sm" disabled={busy || keepDisabled} onClick={() => void keep()} className="gap-2">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}{L('Conserver','حفظ','Keep')} MP3</Button>
   </div>;
 }

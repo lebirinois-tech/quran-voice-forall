@@ -121,3 +121,22 @@ it('fermer une plage sans mots reconnus ne conserve aucun faux résultat', async
   expect(saveHifzKept).not.toHaveBeenCalled();
   expect(onClose).toHaveBeenCalledTimes(1);
 });
+
+it('le menu MP3 sans mots reconnus ne peut pas marquer le passage comme mémorisé', async () => {
+  const onClose = vi.fn();
+  render(<MemoryRouter><HifzControl embedded={{ ranges: [{ surah: 2, from: 142, to: 145 }], label: '2:142 — 2:145', view: 'verses', onClose }} /></MemoryRouter>);
+  const stop = await screen.findByRole('button', { name: 'Terminer' }, { timeout: 4000 });
+  await waitFor(() => expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalled());
+  fireEvent.click(stop);
+  const menu = await screen.findByRole('dialog', { name: 'Fin de la récitation' }, { timeout: 4000 });
+  expect(menu.querySelector('audio')).not.toBeNull();
+  expect(within(menu).getByRole('combobox', { name: 'Appliquer un effet' })).toBeEnabled();
+  const keep = within(menu).getByRole('button', { name: 'Conserver MP3' });
+  expect(keep).toBeDisabled();
+  fireEvent.click(keep);
+  expect(saveHifzKept).not.toHaveBeenCalled();
+  expect(onClose).not.toHaveBeenCalled();
+  fireEvent.click(within(menu).getByRole('button', { name: 'Supprimer' }));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Fin de la récitation' })).toBeNull());
+  expect(saveHifzKept).not.toHaveBeenCalled();
+});
