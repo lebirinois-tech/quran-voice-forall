@@ -224,8 +224,16 @@ const HifzControl = ({ embedded }: { embedded?: HifzEmbedded } = {}) => {
     if (!medinaPages) return [];
     const pageRange: [number, number] | undefined = trackedEntry?.pageStart && trackedEntry.pageEnd
       ? [trackedEntry.pageStart, trackedEntry.pageEnd] : scope === 'pages' && !entryId ? [pageStart, pageEnd] : undefined;
-    return hifzPageWords(medinaPages, ranges, pageRange)
-      .map(word => ({ ...word, text: hafsDisplayText(word.text), html: sanitizeTajweedHtml(applyAutoTajweed(hafsDisplayText(word.text))) }));
+    const shown = hifzPageWords(medinaPages, ranges, pageRange).map(word => ({ ...word, text: hafsDisplayText(word.text) }));
+    // Les règles entre deux mots du même verset gardent leur couleur mot par mot.
+    const sameVerse = (a: typeof shown[number], b?: typeof shown[number]) => !!b && a.surah === b.surah && a.verse === b.verse;
+    return shown.map((word, index) => ({
+      ...word,
+      html: sanitizeTajweedHtml(applyAutoTajweed(word.text, {
+        before: sameVerse(word, shown[index - 1]) ? shown[index - 1].text : undefined,
+        after: sameVerse(word, shown[index + 1]) ? shown[index + 1].text : undefined,
+      })),
+    }));
   }, [medinaPages, ranges, scope, entryId, pageStart, pageEnd, trackedEntry]);
 
   const status = useMemo(

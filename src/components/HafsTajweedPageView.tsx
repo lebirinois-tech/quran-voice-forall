@@ -265,6 +265,25 @@ export const HafsTajweedPageView = ({
   );
   const usesOfficialMedinaLines = riwaya === 'hafs' && officialMedinaLines !== null;
   const officialRows = useMemo(() => officialMedinaLines ? getMushafOpeningRows(officialMedinaLines) : [], [officialMedinaLines]);
+  // Mots voisins du même verset : les règles entre deux mots (مِن قَبْلِكَ)
+  // sont colorées même si chaque mot imprimé est rendu séparément.
+  const tajweedNeighbours = useMemo(() => {
+    const map = new Map<MedinaLineWord, { before?: string; after?: string }>();
+    if (!officialMedinaLines) return map;
+    const flat = Object.keys(officialMedinaLines).map(Number).sort((a, b) => a - b)
+      .flatMap((line) => officialMedinaLines[line] ?? []);
+    flat.forEach((word, index) => {
+      if (word.kind !== 'word') return;
+      const same = (other?: MedinaLineWord) => other && other.kind === 'word' && other.surah === word.surah && other.verse === word.verse;
+      const previous = flat[index - 1];
+      const following = flat[index + 1];
+      map.set(word, {
+        before: same(previous) ? hafsDisplayText(previous.text) : undefined,
+        after: same(following) ? hafsDisplayText(following.text) : undefined,
+      });
+    });
+    return map;
+  }, [officialMedinaLines]);
   const [officialFontPx, setOfficialFontPx] = useState(24);
 
   const prevSurahRef = useRef(surahNumber);
@@ -1167,7 +1186,7 @@ export const HafsTajweedPageView = ({
                             .replace(/\u0671/g, '\u0627')
                             .includes('\u0627\u0644\u0644\u0647');
                           const html = word.kind === 'word'
-                            ? sanitizeTajweedHtml(applyAutoTajweed(hafsDisplayText(word.text)))
+                            ? sanitizeTajweedHtml(applyAutoTajweed(hafsDisplayText(word.text), tajweedNeighbours.get(word)))
                             : word.text;
                           return (
                             <span

@@ -7,10 +7,11 @@
 //  - Qalqalah (blue #2E6ECB): ق ط ب ج د carrying sukun ْ
 //  - Iqlab (orange #D4740C): noon-sakin or tanween followed by ب
 //  - Ikhfa  (green  #2AAD2A): noon-sakin/tanween followed by one of
-//      ت ث ج د ذ ز س ش ص ض ط ظ ف ق ك
-//  - Idgham with Ghunnah (green #2AAD2A): noon-sakin/tanween at a word end
-//      followed by ي ن م و
-//  - Ikhfa / Idgham Shafawi (green #2AAD2A): meem-sakin followed by ب or م
+//      ت ث ج د ذ ز س ش ص ض ط ظ ف ق ك — only the noon / tanween letter is
+//      colored, the following letter stays black (printed Tajweed Mushaf)
+//  - Idgham with Ghunnah: noon-sakin at a word end is gray (not pronounced)
+//      and the ghunnah letter that follows (ي و, or ن م with shaddah) is green
+//  - Ikhfa Shafawi (green #2AAD2A): meem-sakin followed by ب, meem only
 //  - Silent (gray  #AAAAAA): letters carrying the small rounded zero
 //
 // The Medina rasm leaves the noon/meem sakin of ikhfa and idgham BARE (no
@@ -187,7 +188,10 @@ export const applyAutoTajweed = (text: string, context?: TajweedContext): string
       continue;
     }
 
-    // Noon sakin (sukun explicite ou noon nue) : Iqlab / Ikhfa / Idgham
+    // Noon sakin (sukun explicite ou noon nue) : Iqlab / Ikhfa / Idgham.
+    // Comme dans les Mushafs Tajweed imprimés, seule la lettre qui porte la
+    // règle est colorée ; la lettre suivante reste noire, sauf le ي / و de
+    // l'idgham, qui porte lui-même la ghunnah.
     if (ch === NOON) {
       const ctx = sakinContext(chars, i);
       if (ctx) {
@@ -195,20 +199,24 @@ export const applyAutoTajweed = (text: string, context?: TajweedContext): string
         let color: string | null = null;
         if (nextLetter === BAA) color = COLORS.iqlab;
         // L'idgham n'existe qu'entre deux mots (دُنْيَا, قِنْوَان : izhar).
-        else if (IDGHAM_GHUNNAH_LETTERS.has(nextLetter)) color = ctx.crossesWord ? COLORS.idghamGhunnah : null;
+        else if (IDGHAM_GHUNNAH_LETTERS.has(nextLetter)) {
+          if (ctx.crossesWord) {
+            color = COLORS.silent;
+            if (nextLetter === YA || nextLetter === WAW) paint(ctx.nextLetterIdx, COLORS.idghamGhunnah);
+          }
+        }
         else if (nextLetter === 'ر' || nextLetter === 'ل') color = ctx.crossesWord ? COLORS.silent : null;
         else if (IKHFA_LETTERS.has(nextLetter)) color = COLORS.ikhfa;
-        if (color) paintThrough(i, ctx.nextLetterIdx, color);
+        if (color) paintThrough(i, ctx.nextLetterIdx - 1, color);
       }
       continue;
     }
 
-    // Meem sakin : ikhfa shafawi devant ب, idgham shafawi devant م
+    // Meem sakin devant ب : ikhfa shafawi, seul le meem est coloré. Devant م,
+    // la ghunnah est portée par le meem à shadda qui suit (règle ci-dessus).
     if (ch === MEEM) {
       const ctx = sakinContext(chars, i);
-      if (ctx && (chars[ctx.nextLetterIdx] === BAA || chars[ctx.nextLetterIdx] === MEEM)) {
-        paintThrough(i, ctx.nextLetterIdx, COLORS.ghunnah);
-      }
+      if (ctx && chars[ctx.nextLetterIdx] === BAA) paintThrough(i, ctx.nextLetterIdx - 1, COLORS.ghunnah);
       continue;
     }
 
@@ -217,19 +225,25 @@ export const applyAutoTajweed = (text: string, context?: TajweedContext): string
     const isTanween = TANWEEN_MARKS.has(ch);
     const isIqlabMeem = (ch === SMALL_HIGH_MEEM || ch === SMALL_LOW_MEEM) && prev !== NOON && !TANWEEN_MARKS.has(prev);
     if (isTanween || isIqlabMeem) {
-      const nextLetterIdx = findNextLetter(chars, i + 1);
+      let nextLetterIdx = findNextLetter(chars, i + 1);
+      // L'alif (ou ى) de soutien du tanween fath n'est pas une lettre prononcée.
+      if (nextLetterIdx !== -1 && (chars[nextLetterIdx] === ALEF || chars[nextLetterIdx] === ALEF_MAKSURA)
+        && !chars.slice(i + 1, nextLetterIdx).some((c) => /\s/.test(c))) {
+        const after = chars[nextLetterIdx + 1];
+        if (after === undefined || !/[\u064B-\u0652\u0670]/.test(after)) nextLetterIdx = findNextLetter(chars, nextLetterIdx + 1);
+      }
       if (nextLetterIdx !== -1) {
         const nextLetter = chars[nextLetterIdx];
-        let color: string | null = null;
-        if (nextLetter === BAA) color = COLORS.iqlab;
-        else if (isIqlabMeem) color = null;
-        else if (IDGHAM_GHUNNAH_LETTERS.has(nextLetter)) color = COLORS.idghamGhunnah;
-        else if (nextLetter === 'ر' || nextLetter === 'ل') color = COLORS.silent;
-        else if (IKHFA_LETTERS.has(nextLetter)) color = COLORS.ikhfa;
-        if (color) {
-          paint(carrierOf(i), color);
-          paint(i, color);
-          paint(nextLetterIdx, color);
+        if (nextLetter === BAA) {
+          paint(carrierOf(i), COLORS.iqlab);
+          paint(i, COLORS.iqlab);
+        } else if (isIqlabMeem) {
+          // rien : le petit meem seul ne porte pas d'autre règle
+        } else if (nextLetter === YA || nextLetter === WAW) {
+          paint(nextLetterIdx, COLORS.idghamGhunnah);
+        } else if (IKHFA_LETTERS.has(nextLetter)) {
+          paint(carrierOf(i), COLORS.ikhfa);
+          paint(i, COLORS.ikhfa);
         }
       }
       continue;
