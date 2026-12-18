@@ -998,14 +998,13 @@ const SurahReader = () => {
 
       {versePlayback && <VersePlaybackDialog key={`${versePlayback.surah}:${versePlayback.verse}`} request={versePlayback}
         speed={quranAudio.playbackSpeed} onClose={() => setVersePlayback(null)}
-        onStart={(count, speed) => {
+        onStart={(count, speed, start, end) => {
           quranAudio.changeSpeed(speed);
           handleRecitationStart({
-            surah: versePlayback.surah, verse: versePlayback.verse,
+            surah: start.surah, verse: start.verse,
             gapMultiplier: 0, repeat: { mode: 'none', count: 1 },
             session: {
-              start: { surah: versePlayback.surah, verse: versePlayback.verse },
-              end: { surah: versePlayback.surah, verse: versePlayback.endVerse ?? versePlayback.verse },
+              start, end,
               passageCount: count, completedPassages: 0,
             },
           });

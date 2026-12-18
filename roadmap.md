@@ -1,4 +1,5 @@
 # Finalisation demandée
+- [x] Menu lecture du premier verset : verset ou plage avec début/fin, répétitions finies ou infinies et vitesse ; menu vérifié à 360×539 et 1280×1800, plages entre sourates et limites testées ; 209 tests réussis.
 - [x] Copies Word A4 refaites comme l’application (Hafs, Warsh, Qaloun) : ordre haut, droite, gauche, bas avec regroupement par couleur, chiffres 1, 2, 3 ; texte du Coran inchangé et 604 feuilles vérifiés ; centrage vertical à confirmer dans Microsoft Word.
 - [x] Mémorisation visuelle sur téléphone : les 18 pages très chargées (313, 450-452, 521, 529, 534, 535, 565, 569, 576, 581, 582, 584-586, 588, 589) affichent tous leurs versets sans défilement ; les versets en trop passent des côtés vers le haut et le bas ; 205 tests réussis.
 - [x] Mémorisation visuelle : supprimer la fine barre verticale grise qui apparaît à la fin de chaque verset (ascenseur interne des cartes) ; vérifié téléphone 360 et TV 1280, 204 tests réussis.
