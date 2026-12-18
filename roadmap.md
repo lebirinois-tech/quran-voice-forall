@@ -1,4 +1,5 @@
 # Finalisation demandée
+- [x] Mémorisation visuelle : lecture en haut à côté du numéro ; boutons accessibles vérifiés sur les pages 1, 3, 48, 50, 303, 585 et 604 dans les trois Mushafs, de 320 à 1280 px et en paysage ; 199 tests réussis.
 - [x] Ajouter Mémorisation visuelle pour les trois Mushafs : page centrale, versets thématiques autour et double surbrillance audio.
 - [x] Retirer les menus intermédiaires du mode Versets sans retirer les commandes des pages.
 - [x] Vérifier les trois riwayat à 360/768/1280 px, la navigation et la double surbrillance (audio simulé) ; 195 tests réussis.

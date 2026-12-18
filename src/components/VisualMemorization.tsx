@@ -35,12 +35,8 @@ export function VisualMemorization({ enabled, verses, currentSurah, currentVerse
           data-visual-verse={`${item.surah}:${item.verse}`}
           className={cn('visual-verse tajweed-text', active && 'visual-verse--active')}
           style={{ backgroundColor: item.theme ? `hsl(${item.theme.bgHsl})` : 'hsl(var(--card))', borderColor: item.theme ? `hsl(${item.theme.hsl})` : 'hsl(var(--primary) / .4)' }}>
-          <button type="button" className="block w-full rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-            aria-label={`${t('translationTafsir')} ${item.surah}:${item.verse}`}
-            onClick={() => onTafsir(item.surah, item.verse)}>
-          <span className="block text-[0.7em] font-sans text-muted-foreground">{item.surah}:{item.verse}</span>
-          <span lang="ar" dangerouslySetInnerHTML={{ __html: sanitizeTajweedHtml(item.html) }} />
-          </button>
+          <div className="flex shrink-0 items-center justify-center gap-1">
+            <span className="text-[0.7em] font-sans text-muted-foreground">{item.surah}:{item.verse}</span>
           <button type="button" aria-label={`${t('play')} ${item.surah}:${item.verse}`} aria-current={active ? 'true' : undefined}
             onClick={() => {
               const start = item.audioVerses[0] ?? item.verse;
@@ -48,8 +44,14 @@ export function VisualMemorization({ enabled, verses, currentSurah, currentVerse
               if (end !== start) onPlay(item.surah, start, end);
               else onPlay(item.surah, start);
             }}
-            className="mx-auto mt-1 flex min-h-9 min-w-9 items-center justify-center rounded-md border border-primary/30 text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            className="flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-md border border-primary/30 text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
             <Play className="h-4 w-4" aria-hidden="true" />
+          </button>
+          </div>
+          <button type="button" className="visual-verse-text block w-full rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            aria-label={`${t('translationTafsir')} ${item.surah}:${item.verse}`}
+            onClick={() => onTafsir(item.surah, item.verse)}>
+          <span lang="ar" dangerouslySetInnerHTML={{ __html: sanitizeTajweedHtml(item.html) }} />
           </button>
         </div>;
       })}
