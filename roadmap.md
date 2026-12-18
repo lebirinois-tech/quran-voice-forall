@@ -1,10 +1,14 @@
 # Finalisation demandée
-- [ ] Corriger dans les trois Mushafs la noun sakina non marquée (ikhfa/idgham), le tanween et les lettres portant le petit zéro, sans changer le texte ni les lignes ; vérifier les pages 2 et 3 en Pages/Versets.
+- [x] Ajouter Mémorisation visuelle pour les trois Mushafs : page centrale, versets thématiques autour et double surbrillance audio.
+- [x] Retirer les menus intermédiaires du mode Versets sans retirer les commandes des pages.
+- [x] Vérifier les trois riwayat à 360/768/1280 px, la navigation et la double surbrillance (audio simulé) ; 195 tests réussis.
+- [ ] Publier les changements enregistrés.
+- [x] Corriger dans les trois Mushafs la noun sakina non marquée (ikhfa/idgham), le tanween et les lettres portant le petit zéro, sans changer le texte ni les lignes ; vérifier les pages 2 et 3 en Pages/Versets.
 - [ ] Publier après validation le correctif Tajweed et les changements enregistrés en attente.
 - [x] Ghunnah de la noun : vert vérifié dans Hafs, Warsh et Qaloun, en Pages et Versets ; 175 tests réussis, dont les clusters des trois corpus et la conservation du texte ; aucun changement des lignes.
-- [ ] Rétablir dans Pages/Versets le menu de fin avec effets ; Conserver doit garder le MP3 avec l’effet choisi, sans modifier le microphone.
+- [x] Rétablir dans Pages/Versets le menu de fin avec effets ; Conserver doit garder le MP3 avec l’effet choisi, sans modifier le microphone.
 - [x] En-tête Mushaf : détection cerclée retirée, micro à gauche et nom complet agrandi ; affichage sans débordement et ouverture du menu vérifiés à 320, 360 et 768 px.
-- [ ] Réunir les menus de mémorisation dans Pages/Versets : accès micro en haut, choix de plage et suivi/révision au même endroit, sans raccourci en bas.
+- [x] Réunir les menus de mémorisation dans Pages/Versets : accès micro en haut, choix de plage et suivi/révision au même endroit, sans raccourci en bas.
 - [x] Mémorisation depuis une plage sélectionnée dans Pages/Versets : démarrage, révélation progressive, commandes de fin, conservation MP3, repères persistants et réécoute hors ligne vérifiés à 360 px ; 161 tests réussis. Microphone simulé : confirmation sur appareils réels toujours nécessaire.
 - [x] Menus de lecture : bouton audio compact sur téléphone, navigation avec retour à la ligne et commandes du haut sans débordement ; ouverture du menu vérifiée à 360, 768 et 1280 px, 156 tests réussis.
 - [x] Enregistrements et conservation MP3 : tests de conversion et des effets réussis ; MP3 conservés et réécoutés hors ligne dans les deux modes. Téléchargement MP3 vérifié lors de la finalisation précédente.

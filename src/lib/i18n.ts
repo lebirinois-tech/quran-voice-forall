@@ -154,6 +154,8 @@ const dict: Dict = {
     ar: 'تغيير النمط يحافظ على الرواية المعروضة (حفص، ورش، قالون).',
     en: 'Switching mode keeps the displayed riwaya (Hafs, Warsh, Qalun).',
   },
+  visualMemorization: { fr: 'Mémorisation visuelle', ar: 'الحفظ البصري', en: 'Visual memorization' },
+  visualMemorizationDesc: { fr: 'Page Tajweed au centre, versets autour et suivi audio', ar: 'صفحة التجويد في الوسط والآيات حولها مع متابعة التلاوة', en: 'Central Tajweed page, surrounding verses and audio tracking' },
   riwaya: { fr: 'Riwaya (lecture)', ar: 'الرواية', en: 'Riwaya (reading)' },
   riwayaHafs: { fr: 'Hafs', ar: 'حفص', en: 'Hafs' },
   riwayaWarsh: { fr: 'Warsh', ar: 'ورش', en: 'Warsh' },

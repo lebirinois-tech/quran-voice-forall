@@ -23,6 +23,7 @@ import { useVoiceCommands } from '@/hooks/useVoiceCommands';
 import { RECITERS, useQuranAudio } from '@/hooks/useQuranAudio';
 import { useQuranData } from '@/hooks/useQuranData';
 import { useAppSettings } from '@/hooks/useAppSettings';
+import { useVisualReadingMode, setVisualReadingMode } from '@/hooks/useVisualReadingMode';
 import { useWarshData } from '@/hooks/useWarshData';
 import { useQalunData } from '@/hooks/useQalunData';
 import { riwayaTextByAudioVerse, riwayaAudioPage } from '@/lib/riwayaAudioSync';
@@ -76,6 +77,8 @@ const SurahReader = () => {
   const [pageInput, setPageInput] = useState('');
   const [juzInput, setJuzInput] = useState('');
   const appSettings = useAppSettings();
+  const visualMode = useVisualReadingMode();
+  const pendingVisualPlay = useRef<{ surah: number; verse: number } | null>(null);
   const openDetectedPage = (location: SearchVerse) => {
     if (!appSettings.textDisplayStyle.startsWith('pages-')) {
       appSettings.onTextDisplayStyleChange(appSettings.textDisplayStyle === 'warsh-tajweed' ? 'pages-warsh'
@@ -151,7 +154,7 @@ const SurahReader = () => {
       return !v;
     });
   }, []);
-  const spreadActive = isMushafImageMode && twoPageMode && isWideScreen && currentMushafPage != null;
+  const spreadActive = !visualMode && isMushafImageMode && twoPageMode && isWideScreen && currentMushafPage != null;
   const companionPage = spreadActive
     ? (currentMushafPage! % 2 === 1 ? currentMushafPage! + 1 : currentMushafPage! - 1)
     : null;
@@ -190,6 +193,18 @@ const SurahReader = () => {
     reciter: appSettings.reciter,
     onVerseChange: handleVerseChange,
   });
+
+  const playVisualVerse = (targetSurah: number, verse: number) => {
+    if (targetSurah === num) { quranAudio.playVerse(verse); return; }
+    pendingVisualPlay.current = { surah: targetSurah, verse };
+    navigate(`/surah/${targetSurah}?page=${currentMushafPage ?? 1}`);
+  };
+  useEffect(() => {
+    const pending = pendingVisualPlay.current;
+    if (!pending || pending.surah !== num || isLoadingVerses || !verses.length) return;
+    pendingVisualPlay.current = null;
+    quranAudio.playVerse(pending.verse);
+  }, [num, isLoadingVerses, verses, quranAudio.playVerse]);
 
   const playReadingRange = (start: number, end: number, repeatCount: number) => {
     if (start === end) {
@@ -347,6 +362,7 @@ const SurahReader = () => {
   }, [appSettings.textDisplayStyle, appSettings.onTextDisplayStyleChange]);
 
   const switchToVerses = useCallback(() => {
+    setVisualReadingMode(false);
     const target = appSettings.textDisplayStyle === 'pages-warsh'
       ? 'warsh-tajweed'
       : appSettings.textDisplayStyle === 'pages-qalun'
@@ -663,176 +679,15 @@ const SurahReader = () => {
       )}
 
       <main className={isMushafMode ? 'h-[100dvh] overflow-hidden p-0' : 'container mx-auto w-full max-w-full overflow-x-hidden px-3 py-4'}>
-        {/* Surah Header */}
-        {!isMushafMode && <div className="text-center mb-8 animate-fade-in">
-          <div className="inline-block mb-4">
-            <div className="surah-badge w-16 h-20 flex items-center justify-center text-primary-foreground font-bold text-lg mx-auto">
-              {surah.number}
-            </div>
-          </div>
-          <h2 className="font-amiri text-3xl text-primary mb-2">
-            {surah.nameArabic}
-          </h2>
-          <h3 className="text-xl font-semibold text-foreground mb-1">
-            {surah.name}
-          </h3>
-          <p className="text-muted-foreground">
-            {surah.englishName} • {surah.versesCount} versets
-          </p>
-        </div>}
-
-        {!isMushafMode && !isPagedVerseView && <div className="flex justify-center mb-4"><Button variant="outline" className="gap-2" onClick={() => setRecitationMenuOpen(true)}><Headphones className="h-4 w-4" />{t('audioMenu')}</Button></div>}
-        {/* Quick Navigation */}
-        {!isMushafMode && <div className="max-w-lg mx-auto mb-6 animate-fade-in">
-          <div className="mb-3 grid grid-cols-2 gap-2 rounded-xl border border-border bg-card p-2">
-            <Button type="button" variant="default" className="gap-2" aria-pressed="true">
-              <FileText className="h-4 w-4" /> {t('verses')}
-            </Button>
-            <Button type="button" variant="ghost" className="gap-2" onClick={switchToPages}>
-              <BookOpen className="h-4 w-4" /> {t('pages')}
-            </Button>
-          </div>
-          <Button type="button" variant="outline" className="mb-3 w-full gap-2" onClick={() => navigate('/search')}>
-            <Search className="h-4 w-4" /> {t('quranSearchTitle')}
-          </Button>
-          <div className="mb-3"><RecitationDetector onBeforeListen={() => { voiceCommands.disableContinuousMode(); quranAudio.pause(); }} onDetected={openDetectedPage} /></div>
-          <div className="mb-3 flex items-center gap-2">{memorizationControls}<span className="text-sm">{memorizationLabel}</span></div>
-          <div className="grid grid-cols-2 gap-3">
-            {/* Page Navigation */}
-            <div className="bg-card border border-border rounded-xl p-3">
-              <div className="flex items-center gap-2 mb-2">
-                <FileText className="h-4 w-4 text-primary" />
-                <span className="text-xs font-medium text-foreground">{t('page')}</span>
-              </div>
-              <div className="flex gap-2">
-                <Input
-                  type="number"
-                  min="1"
-                  max="604"
-                  placeholder="1-604"
-                  value={pageInput}
-                  onChange={(e) => setPageInput(e.target.value)}
-                  className="h-9 text-sm bg-background"
-                  aria-label={t('pageNumber')}
-                />
-                <Button 
-                  onClick={() => {
-                    const pageNum = parseInt(pageInput);
-                    if (pageNum >= 1 && pageNum <= 604) {
-                      handleNavigateToPage(pageNum);
-                      setPageInput('');
-                    } else {
-                      toast.error('Numéro de page invalide (1-604)');
-                    }
-                  }}
-                  size="sm"
-                  className="px-3"
-                >
-                  {t('go')}
-                </Button>
-              </div>
-            </div>
-
-            {/* Juz Navigation */}
-            <div className="bg-card border border-border rounded-xl p-3">
-              <div className="flex items-center gap-2 mb-2">
-                <Layers className="h-4 w-4 text-primary" />
-                <span className="text-xs font-medium text-foreground">{t('juz')}</span>
-              </div>
-              <div className="flex gap-2">
-                <Input
-                  type="number"
-                  min="1"
-                  max="30"
-                  placeholder="1-30"
-                  value={juzInput}
-                  onChange={(e) => setJuzInput(e.target.value)}
-                  className="h-9 text-sm bg-background"
-                  aria-label={t('juzNumber')}
-                />
-                <Button 
-                  onClick={() => {
-                    const juzNum = parseInt(juzInput);
-                    if (juzNum >= 1 && juzNum <= 30) {
-                      handleNavigateToJuz(juzNum);
-                      setJuzInput('');
-                    } else {
-                      toast.error('Numéro de Juz invalide (1-30)');
-                    }
-                  }}
-                  size="sm"
-                  className="px-3"
-                >
-                  {t('go')}
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>}
-
-        {/* Riwaya (mode versets) : Hafs / Warsh / Qalun — Tajweed coloré */}
-        {!isMushafImageMode && !isMushafMode && (
-          <div className="max-w-3xl mx-auto mb-4">
-            <div className="bg-card border border-border rounded-xl p-2 grid grid-cols-3 gap-2">
-              {([
-                { key: 'tajweed', label: 'Hafs', ar: 'حفص' },
-                { key: 'warsh-tajweed', label: 'Warsh', ar: 'ورش' },
-                { key: 'qalun-tajweed', label: 'Qalun', ar: 'قالون' },
-              ] as const).map((r) => {
-                const active = appSettings.textDisplayStyle === r.key;
-                return (
-                  <button
-                    key={r.key}
-                    type="button"
-                    onClick={() => appSettings.onTextDisplayStyleChange(r.key)}
-                    aria-pressed={active}
-                    className={`py-2 px-2 rounded-lg text-sm font-medium transition-all border ${
-                      active
-                        ? 'bg-primary text-primary-foreground shadow border-primary'
-                        : 'text-muted-foreground hover:bg-muted border-border'
-                    }`}
-                  >
-                    <span className="block">{t.lang === 'ar' ? r.ar : r.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-
-        {/* Quranic themes legend — text modes + Hafs/Warsh/Qalun pages (rendu texte thémé). */}
-        {!isMushafMode &&
-          (!isMushafImageMode ||
-            appSettings.textDisplayStyle === 'pages-hafs' ||
-            appSettings.textDisplayStyle === 'pages-warsh' ||
-            appSettings.textDisplayStyle === 'pages-qalun') && <ThemeLegend />}
-
         <div className={isMushafMode ? 'mx-auto w-full max-w-3xl' : 'max-w-3xl mx-auto'}>
-          {/* Cartouche du titre, au début du texte coranique (au-dessus de la Basmala). */}
-          {!isMushafImageMode && !isMushafMode && (
-            <div className="text-center mb-4 font-amiri text-4xl md:text-5xl">
-              <span className="surah-title-frame surah-title-frame--verse">سورة {surah.nameArabic}</span>
-            </div>
-          )}
-          {/* Bismillah - only show for text modes */}
-          {surah.number !== 1 && surah.number !== 9 && !isMushafImageMode && (
-            <div className="text-center mb-8 p-6 bg-card rounded-2xl border border-border shadow-soft animate-scale-in">
-              <p className="font-amiri text-2xl md:text-3xl text-foreground">
-                بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
-              </p>
-              <p className="text-sm text-muted-foreground mt-2">
-                Au nom d'Allah, le Tout Miséricordieux, le Très Miséricordieux
-              </p>
-            </div>
-          )}
-
           {/* Hafs / Warsh / Qalun pages = rendu texte Tajweed inline (stable, offline, surbrillance précise) */}
           {isMushafImageMode &&
             (appSettings.textDisplayStyle === 'pages-hafs' ||
               appSettings.textDisplayStyle === 'pages-warsh' ||
               appSettings.textDisplayStyle === 'pages-qalun') && (
             <HafsTajweedPageView
+              visualMode={visualMode}
+              onVisualVersePlay={playVisualVerse}
               selection={selection}
               onSelectVerse={handleSelectVerse}
               key={`${appSettings.textDisplayStyle}-${num}-${searchParams.get('page') || 'default'}`}
@@ -884,7 +739,7 @@ const SurahReader = () => {
               onSwitchToVerses={switchToVerses}
               spreadSide={spreadActive ? (currentMushafPage! % 2 === 1 ? 'right' : 'left') : undefined}
               twoPageMode={twoPageMode}
-              onToggleTwoPage={isWideScreen ? toggleTwoPageMode : undefined}
+              onToggleTwoPage={!visualMode && isWideScreen ? toggleTwoPageMode : undefined}
             />
           )}
           {spreadActive && companionSurah && companionVerses.length > 0 && (
@@ -1008,6 +863,7 @@ const SurahReader = () => {
                                 </span>
                               </span>
                             </nav>
+                            {memorizationControls}
                             <Button
                               size="sm"
                               variant="outline"
@@ -1023,6 +879,10 @@ const SurahReader = () => {
 
                           {/* Page body */}
                           <div className="p-3 sm:p-4 space-y-4">
+                            {firstVerseOfPage === 1 && <div className="text-center font-amiri text-3xl">
+                              <span className="surah-title-frame surah-title-frame--verse">سورة {surah.nameArabic}</span>
+                              {num !== 1 && num !== 9 && <p className="mt-3 text-2xl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>}
+                            </div>}
                             <VerseRecorder
                               surahNumber={num}
                               verseNumber={firstVerseOfPage}

@@ -37,8 +37,12 @@ import { useHafsVerseThemes } from '@/hooks/useHafsVerseThemes';
 import { getThematicParagraph } from '@/lib/thematicParagraph';
 import { getMushafOpeningRows } from '@/lib/mushafOpeningLayout';
 import { riwayaAudioPage, riwayaAudioHtml } from '@/lib/riwayaAudioSync';
+import { VisualMemorization } from './VisualMemorization';
+import { visualAudioReferences } from '@/lib/visualMemorization';
 
 interface HafsTajweedPageViewProps {
+  visualMode?: boolean;
+  onVisualVersePlay?: (surah: number, verse: number) => void;
   selection?: VerseSelection | null;
   onSelectVerse?: (location: QuranLocation) => void;
   surahNumber: number;
@@ -153,6 +157,8 @@ export const HafsTajweedPageView = ({
   isCompanion = false,
   twoPageMode = false,
   onToggleTwoPage,
+  visualMode = false,
+  onVisualVersePlay,
 }: HafsTajweedPageViewProps) => {
   const t = useT();
   const lang = t.lang;
@@ -783,7 +789,7 @@ export const HafsTajweedPageView = ({
       ro?.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fontScale, lineSpacing, currentPage, surahNumber, riwaya, usesOfficialMedinaLines]);
+  }, [fontScale, lineSpacing, currentPage, surahNumber, riwaya, usesOfficialMedinaLines, visualMode]);
 
   // Les coupures officielles restent immuables. Seul le corps global est
   // réduit, si nécessaire, pour que la ligne Médine la plus large tienne dans
@@ -904,7 +910,7 @@ export const HafsTajweedPageView = ({
       window.clearTimeout(roTimer);
       ro?.disconnect();
     };
-  }, [usesOfficialMedinaLines, officialMedinaLines, officialRows, currentPage, fontScale, themeOpacityPct]);
+  }, [usesOfficialMedinaLines, officialMedinaLines, officialRows, currentPage, fontScale, themeOpacityPct, visualMode]);
 
 
 
@@ -940,6 +946,10 @@ export const HafsTajweedPageView = ({
         }}
       >
         {/* Cadre de page façon Mushaf : bordure double, contenu centré */}
+        <VisualMemorization enabled={visualMode} currentSurah={surahNumber} currentVerse={currentVerse}
+          playing={isAudioPlaying && highlightCurrentVerse}
+          onPlay={(s, v) => onVisualVersePlay?.(s, v)}
+          verses={pageSections.flatMap(section => section.groups.flatMap(group => group.verses.map(v => ({ surah: section.surahNumber, verse: v.number, audioVerses: visualAudioReferences(riwaya, section.surahNumber, v.number), html: v.html, theme: group.theme }))))}>
         <div
           className="mx-auto h-full w-full overflow-hidden [container-type:inline-size]"
           // Format portrait d'une page Médine, comme sur téléphone, même sur écran large.
@@ -1356,6 +1366,7 @@ export const HafsTajweedPageView = ({
             </div>
           </div>
         </div>
+        </VisualMemorization>
       </div>
 
       {/* Barre de commandes rapides, à fleur du cadre et masquable à la demande. */}
