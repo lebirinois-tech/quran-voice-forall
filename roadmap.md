@@ -1,5 +1,5 @@
 # Finalisation demandée
-- [ ] Corriger les copies Word des trois Mushafs : verset 1 à droite, disposition de l’exemple fourni et de l’application, ensemble centré sur une page A4 traditionnelle, puis contrôle page par page.
+- [x] Copies Word A4 des trois Mushafs : 604 feuilles chacune, premier verset à droite, tableaux centrés et centrage vertical configuré ; texte inchangé et aucun mot hors de la feuille vérifiés. Le centrage vertical reste à confirmer dans Microsoft Word (LibreOffice ne le reproduit pas dans le rendu contrôlé).
 - [x] Project monitoring : un MP3 sans mots reconnus ne peut pas marquer un passage comme mémorisé ; menu, écoute, effets et suppression préservés ; sauvegarde évaluée et absence de faux repères vérifiées dans le Mushaf avec reconnaissance simulée ; 200 tests réussis.
 - [x] Mémorisation visuelle : lecture en haut à côté du numéro ; boutons accessibles vérifiés sur les pages 1, 3, 48, 50, 303, 585 et 604 dans les trois Mushafs, de 320 à 1280 px et en paysage ; 199 tests réussis.
 - [x] Ajouter Mémorisation visuelle pour les trois Mushafs : page centrale, versets thématiques autour et double surbrillance audio.
