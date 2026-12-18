@@ -640,7 +640,8 @@ export const HafsTajweedPageView = ({
       // faire varier la hauteur d'un ou deux pixels après application.
       // Réserver la hauteur des bordures et des diacritiques qui dépassent
       // légèrement la boîte typographique sur Android.
-      const target = available - extra - 22;
+      // Le cadre réduit de la mémorisation visuelle garde une réserve proportionnée à sa taille.
+      const target = available - extra - (visualMode ? 10 : 22);
       if (target <= 0) return;
 
       // Ne recalculer que si le contenu ou la largeur changent réellement.
@@ -710,7 +711,8 @@ export const HafsTajweedPageView = ({
 
       // Le nombre de lignes croît avec la taille. Cette recherche trouve le
       // seuil réel, puis absorbe les différences entre Android et iPhone.
-      let low = 10;
+      // La page centrale de la mémorisation visuelle est étroite : quinze lignes y demandent un corps plus petit.
+      let low = visualMode ? 5 : 10;
       let high = responsiveMaxPx;
       let px = low;
       let bestDistance = Number.POSITIVE_INFINITY;
@@ -950,7 +952,7 @@ export const HafsTajweedPageView = ({
         }}
       >
         {/* Cadre de page façon Mushaf : bordure double, contenu centré */}
-        <VisualMemorization enabled={visualMode} currentSurah={surahNumber} currentVerse={currentVerse}
+        <VisualMemorization enabled={visualMode} riwaya={riwaya} currentSurah={surahNumber} currentVerse={currentVerse}
           playing={isAudioPlaying && highlightCurrentVerse}
           onPlay={(s, v, end) => onVisualVersePlay?.(s, v, end)}
           onTafsir={(s, v) => { setMenuSurah(s); setDetailMode('verse'); setDetailVerse(v); }}

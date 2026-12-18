@@ -38,3 +38,5 @@
 - [x] Page de mémorisation recadrée : les lignes ne débordent plus du cadre (5 déc.).
 - [x] Mémorisation « Plage de pages » : choix de la sourate quand une page en contient plusieurs (591 = At-Tariq / Al-A'la vérifié ; masqué sur page à une seule sourate) ; 147 tests réussis ; publication web demandée le 7 décembre 2026.
 - [x] Tajweed : seule la lettre de ghunnah est colorée (lettre suivante noire), 3 Mushafs ; 184 tests réussis, page 2 vérifiée à l'écran (18 déc.).
+- [x] Mémorisation visuelle (18 déc.) : versets autour dans la police de leur Mushaf (mots Warsh/Qaloun entiers) ; page centrale Warsh/Qaloun à 15 lignes sur téléphone et tablette ; signes sous les lignes non estompés (aussi en mode Pages) ; 202 tests ; pages 1, 3, 5, 7, 604 vérifiées à l'écran.
+- [ ] Warsh/Qaloun : chaque fin de verset porte deux numéros (ornement de la police + pastille bleue) ; à décider avec l'utilisateur.

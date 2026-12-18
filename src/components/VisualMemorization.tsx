@@ -9,6 +9,7 @@ import { Play } from 'lucide-react';
 export interface VisualVerse { surah: number; verse: number; audioVerses: number[]; html: string; theme: QuranTheme | null }
 interface Props {
   enabled: boolean;
+  riwaya?: 'hafs' | 'warsh' | 'qalun';
   verses: VisualVerse[];
   currentSurah: number;
   currentVerse?: number;
@@ -18,7 +19,7 @@ interface Props {
   children: ReactNode;
 }
 
-export function VisualMemorization({ enabled, verses, currentSurah, currentVerse, playing, onPlay, onTafsir, children }: Props) {
+export function VisualMemorization({ enabled, riwaya = 'hafs', verses, currentSurah, currentVerse, playing, onPlay, onTafsir, children }: Props) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -57,10 +58,10 @@ export function VisualMemorization({ enabled, verses, currentSurah, currentVerse
     fonts?.ready?.then(fit);
     fonts?.addEventListener?.('loadingdone', fit);
     return () => { cancelAnimationFrame(frame); observer.disconnect(); fonts?.removeEventListener?.('loadingdone', fit); };
-  }, [enabled, layoutKey]);
+  }, [enabled, layoutKey, riwaya]);
   if (!enabled) return <>{children}</>;
   const regions = visualVerseRegions(verses, item => `${item.surah}:${item.theme?.id ?? ''}`);
-  return <div ref={ref} className="visual-memorization" role="region" aria-label={t('visualMemorization')}>
+  return <div ref={ref} className="visual-memorization" data-riwaya={riwaya} role="region" aria-label={t('visualMemorization')}>
     {(['top', 'right', 'left', 'bottom'] as const).map(region => <div key={region} className={`visual-verses visual-verses--${region}`} dir="rtl"
       onTouchStart={event => event.stopPropagation()} onTouchEnd={event => event.stopPropagation()}>
       {regions[region].map(item => {

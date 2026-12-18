@@ -444,6 +444,13 @@
 /* Only the text scrolls inside a long verse; its reference and play control stay visible. */
 .visual-verse-text { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; font-weight: 700; }
 .visual-verses--top .visual-verse, .visual-verses--bottom .visual-verse { flex: 1 1 0; min-width: 150px; max-width: 520px; }
+/* Flowing Mushaf pages: the coloured band of a line must stay under the letters and signs hanging from the line above. */
+[data-mushaf-page-text] [data-mushaf-verse-row] > [data-mushaf-verse-content] { position: relative; }
+/* Each Mushaf's verses use its own embedded Medina font: another font lacks the Warsh and Qaloun signs and breaks words apart. */
+.visual-memorization[data-riwaya="hafs"] .visual-verse-text { font-family: 'hafs-medina', 'Amiri', serif; }
+.visual-memorization[data-riwaya="warsh"] .visual-verse-text { font-family: 'warsh-medina', 'Amiri', serif; }
+.visual-memorization[data-riwaya="qalun"] .visual-verse-text { font-family: 'qalun-medina', 'Amiri', serif; }
+.visual-memorization[data-riwaya] .visual-verse-text { font-weight: 400; font-synthesis: none; -webkit-text-stroke: 0.045em currentColor; }
 .visual-verse--active { outline: 3px solid hsl(var(--primary)); outline-offset: 0; box-shadow: inset 0 0 0 3px hsl(var(--secondary)); }
 /* A stronger outline makes the embedded Quran fonts bold without changing their word metrics or official line breaks. */
 .visual-memorization-page [data-mushaf-page-text] { max-width: 100%; -webkit-text-stroke: 0.045em currentColor !important; }
@@ -458,8 +465,6 @@
   .visual-verse button[aria-label]:not(.visual-verse-text) { min-height: 1.75rem; min-width: 1.75rem; }
 }
 @media (max-width: 900px) {
-  .visual-memorization-page [data-mushaf-page-text].font-mushaf-warsh,
-  .visual-memorization-page [data-mushaf-page-text].font-mushaf-qalun { font-size: clamp(7px, 4cqi, 24px) !important; }
   .visual-memorization { grid-template-rows: minmax(0,1fr) minmax(0,3fr) minmax(0,1fr); }
   .visual-verses--left, .visual-verses--right { justify-content: flex-start; }
   .visual-verses--left .visual-verse, .visual-verses--right .visual-verse { flex: 1 0 auto; }
