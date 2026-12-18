@@ -488,4 +488,9 @@
   .visual-memorization { grid-template-columns: minmax(0,1fr) var(--visual-page-width, 54.5%) minmax(0,1fr); gap: 3px; padding: 1px; }
   .visual-verses { gap: 3px; padding: 2px; }
   .visual-verse { border-width: 1px; border-radius: 8px; padding: 1px 3px; font-size: var(--visual-verse-font, 13px); }
+  /* Crowded pages on phones: more verses above and below, each with its number and play button beside the text. */
+  .visual-memorization[data-crowded] { grid-template-rows: fit-content(36%) minmax(0,1fr) fit-content(36%); }
+  .visual-memorization[data-crowded] .visual-verse .visual-verse-play { min-height: 1.1rem; min-width: 1.1rem; }
+  .visual-memorization[data-crowded] .visual-verses--top .visual-verse, .visual-memorization[data-crowded] .visual-verses--bottom .visual-verse { flex: var(--visual-weight, 1) 1 clamp(80px, calc(var(--visual-weight, 1) * 0.6px), 100%); flex-direction: row; align-items: center; gap: 2px; min-width: 80px; }
+  .visual-memorization[data-crowded] .visual-verses--top .visual-verse-head, .visual-memorization[data-crowded] .visual-verses--bottom .visual-verse-head { flex-direction: column; gap: 0; }
 }

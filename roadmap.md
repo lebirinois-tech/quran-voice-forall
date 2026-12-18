@@ -1,4 +1,5 @@
 # Finalisation demandée
+- [x] Mémorisation visuelle sur téléphone : les 18 pages très chargées (313, 450-452, 521, 529, 534, 535, 565, 569, 576, 581, 582, 584-586, 588, 589) affichent tous leurs versets sans défilement ; les versets en trop passent des côtés vers le haut et le bas ; 205 tests réussis.
 - [x] Mémorisation visuelle : supprimer la fine barre verticale grise qui apparaît à la fin de chaque verset (ascenseur interne des cartes) ; vérifié téléphone 360 et TV 1280, 204 tests réussis.
 - [ ] Copies Word A4 (Hafs, Warsh, Qaloun) : elles gardent l’ancien ordre des versets (page 3 : 6-7-8 en haut, 9-10-11 à droite, 12-13-14 en bas, 15-16 à gauche) ; à refaire selon le nouvel ordre si l’utilisateur le confirme.
 - [x] Mémorisation visuelle, 604 pages : versets regroupés par couleur dans l’ordre haut, droite, gauche, bas (page 3 : 6-7 / 8-10 / 11-13 / 14-16) ; sur TV et ordinateur page centrale resserrée et droite, versets entièrement visibles ; vérifié de 960×540 à 1920×1080, tablette 768 et téléphone 360 dans les trois Mushafs ; 202 tests réussis. À voir : mots avec espaces dans les cartes Warsh/Qaloun (déjà présent avant).

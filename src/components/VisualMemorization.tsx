@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { visualVerseRegions } from '@/lib/visualMemorization';
 import { sanitizeTajweedHtml } from '@/lib/sanitize';
 import { useT } from '@/lib/i18n';
@@ -26,6 +26,9 @@ export function VisualMemorization({ enabled, riwaya = 'hafs', verses, currentSu
     if (enabled && playing) ref.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [enabled, playing, currentSurah, currentVerse]);
   const layoutKey = verses.map(item => `${item.surah}:${item.verse}:${item.html.length}`).join('|');
+  // Phones: a crowded page moves verses from the narrow side columns to the rows above and below.
+  const [narrow, setNarrow] = useState({ key: '', share: 0.25 });
+  const sideShare = narrow.key === layoutKey ? narrow.share : 0.25;
   // Wide screens: one text size for every card, reduced until each verse is fully visible, and a
   // book-shaped central page whose width follows its height so its lines are neither stretched nor scattered.
   useLayoutEffect(() => {
@@ -53,7 +56,11 @@ export function VisualMemorization({ enabled, riwaya = 'hafs', verses, currentSu
         return !overflows() && !pageTooShort;
       };
       for (let size = largest; ; size -= 1) {
-        if (fits(size, false) || (!phone && fits(size, true)) || size <= smallest) break;
+        if (fits(size, false) || (!phone && fits(size, true))) break;
+        if (size <= smallest) {
+          if (phone && sideShare > 0.101) setNarrow({ key: layoutKey, share: sideShare - 0.05 });
+          break;
+        }
       }
     };
     const observer = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); });
@@ -64,10 +71,10 @@ export function VisualMemorization({ enabled, riwaya = 'hafs', verses, currentSu
     fonts?.ready?.then(fit);
     fonts?.addEventListener?.('loadingdone', fit);
     return () => { cancelAnimationFrame(frame); observer.disconnect(); fonts?.removeEventListener?.('loadingdone', fit); };
-  }, [enabled, layoutKey, riwaya]);
+  }, [enabled, layoutKey, riwaya, sideShare]);
   if (!enabled) return <>{children}</>;
-  const regions = visualVerseRegions(verses, item => `${item.surah}:${item.theme?.id ?? ''}`);
-  return <div ref={ref} className="visual-memorization" data-riwaya={riwaya} role="region" aria-label={t('visualMemorization')}>
+  const regions = visualVerseRegions(verses, item => `${item.surah}:${item.theme?.id ?? ''}`, sideShare);
+  return <div ref={ref} className="visual-memorization" data-riwaya={riwaya} data-crowded={sideShare < 0.25 ? '' : undefined} role="region" aria-label={t('visualMemorization')}>
     {(['top', 'right', 'left', 'bottom'] as const).map(region => <div key={region} className={`visual-verses visual-verses--${region}`} dir="rtl"
       onTouchStart={event => event.stopPropagation()} onTouchEnd={event => event.stopPropagation()}>
       {regions[region].map(item => {
@@ -76,7 +83,7 @@ export function VisualMemorization({ enabled, riwaya = 'hafs', verses, currentSu
           data-visual-verse={`${item.surah}:${item.verse}`}
           className={cn('visual-verse tajweed-text', active && 'visual-verse--active')}
           style={{ ['--visual-weight' as string]: Math.max(30, item.html.replace(/<[^>]*>/g, '').length), backgroundColor: item.theme ? `hsl(${item.theme.bgHsl})` : 'hsl(var(--card))', borderColor: item.theme ? `hsl(${item.theme.hsl})` : 'hsl(var(--primary) / .4)' }}>
-          <div className="flex shrink-0 items-center justify-center gap-1">
+          <div className="visual-verse-head flex shrink-0 items-center justify-center gap-1">
             <span className="text-[0.7em] font-sans text-muted-foreground">{item.surah}:{item.verse}</span>
           <button type="button" aria-label={`${t('play')} ${item.surah}:${item.verse}`} aria-current={active ? 'true' : undefined}
             onClick={() => {

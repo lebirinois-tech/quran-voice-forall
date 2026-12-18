@@ -31,6 +31,15 @@ describe('visual memorization reading path', () => {
     expect(numbers(regions.left)).toEqual([28, 29]);
     expect(numbers(regions.bottom)).toEqual([]);
   });
+  it('moves verses of a crowded page from the narrow sides to the rows above and below', () => {
+    const verses = Array.from({ length: 40 }, (_, i) => ({ verse: i + 1 }));
+    const regular = visualVerseRegions(verses);
+    const crowded = visualVerseRegions(verses, undefined, 0.1);
+    expect(numbers(regular.right)).toHaveLength(10);
+    expect(numbers(crowded.right)).toHaveLength(4);
+    expect(numbers(crowded.left)).toHaveLength(4);
+    expect([...crowded.top, ...crowded.right, ...crowded.left, ...crowded.bottom]).toEqual(verses);
+  });
   it('keeps separate identities for two surahs sharing a page', () => {
     const verses = [{ surah: 113, verse: 1 }, { surah: 114, verse: 1 }];
     const regions = visualVerseRegions(verses, verse => verse.surah);
