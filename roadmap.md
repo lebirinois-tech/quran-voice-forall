@@ -45,6 +45,6 @@
 - [x] Warsh/Qaloun : seuls les chiffres 1, 2, 3 restent en fin de verset (18 déc.) ; ornement en double retiré de la page et des versets autour.
 - [ ] Mémorisation visuelle : bouton de lecture réduit, cadres resserrés ; contrôle final des 604 pages en cours (Hafs petite TV et téléphone, Warsh TV) — résultats dans /tmp/browser/all-pages/r_*.txt.
 - [x] Mémorisation visuelle sur téléphone : versets du haut et des côtés réduits, deux lignes de versets en bas (page 528 vérifiée à l'écran, 18 déc.).
-- [ ] Copies Word Hafs, Warsh et Qaloun (modèle confirmé : A4 paysage, page Tajweed centrale, cadres thématiques modifiables, chiffres 1, 2, 3) : outils refaits dans scripts/word-export et vérifiés identiques à l'extrait validé ; composition des 604 pages par riwaya lancée le 21 décembre, relevés gardés dans les fichiers permanents ; dépôt de `Mushaf_memorisation_visuelle_{Hafs,Warsh,Qaloun}_604p.docx` à confirmer.
+- [x] Copies Word Hafs, Warsh et Qaloun déposées le 21 décembre : trois fichiers 604p dans les Fichiers, archives valides, 603 sauts et 604 images centrales par document, cadres de versets modifiables (6236 Hafs, 6214 Warsh/Qaloun). Mise en page reproduite depuis l’extrait validé ; contrôle visuel intégral dans Microsoft Word non effectué. Ces fichiers précèdent la dernière mise en rouge du Nom d’Allah.
 
 - [x] Nom d’Allah en rouge net en mode Versets (trois Mushafs), dans les versets autour et en mémorisation ; couleur vérifiée à l’écran dans les trois riwayat et à 360 px, texte et autres règles Tajweed conservés ; 33 tests réussis.
