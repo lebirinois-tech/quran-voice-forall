@@ -19,6 +19,7 @@ const juzStartKeys = new Set(
 );
 import { sanitizeTajweedHtml } from '@/lib/sanitize';
 import { applyAutoTajweed } from '@/lib/autoTajweed';
+import { colorAllahName } from '@/lib/allahNameColor';
 import { splitHtmlIntoWords, wordIndexForProgress } from '@/lib/tajweedWordSync';
 import { getThemesForVerse, getPrimaryThemeForVerse, getThemeById } from '@/data/quranThemes';
 import { surahHasHeaderBasmala } from '@/lib/basmala';
@@ -1202,9 +1203,10 @@ export const HafsTajweedPageView = ({
                             .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
                             .replace(/\u0671/g, '\u0627')
                             .includes('\u0627\u0644\u0644\u0647');
-                          const html = word.kind === 'word'
+                          const tajweedHtml = word.kind === 'word'
                             ? sanitizeTajweedHtml(applyAutoTajweed(hafsDisplayText(word.text), tajweedNeighbours.get(word)))
                             : word.text;
+                          const html = visualMode && word.kind === 'word' ? colorAllahName(tajweedHtml) : tajweedHtml;
                           return (
                             <span
                               key={`${word.surah}-${word.verse}-${word.kind}-${wordPosition}`}
@@ -1222,7 +1224,7 @@ export const HafsTajweedPageView = ({
                               className={cn(
                                 'cursor-pointer',
                                 isVerseSelected(selection, { surah: word.surah, verse: word.verse }) && '!bg-secondary/40 outline outline-1 outline-secondary',
-                                isAllahName && '[&_span]:!text-foreground',
+                                isAllahName && !visualMode && '[&_span]:!text-foreground',
                                 wordActive && 'verse-reciting'
                               )}
                             >

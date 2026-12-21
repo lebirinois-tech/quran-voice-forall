@@ -7,6 +7,7 @@ import { surahs } from '@/data/surahs';
 import { hafsDisplayText } from '@/lib/hafsDisplay';
 import { applyAutoTajweed } from '@/lib/autoTajweed';
 import { sanitizeTajweedHtml } from '@/lib/sanitize';
+import { colorAllahName } from '@/lib/allahNameColor';
 import { alignRecitation, recitationScore, type WordStatus } from '@/lib/hifzMatcher';
 import { cn } from '@/lib/utils';
 import { HifzPlanDashboard } from '@/components/HifzPlanDashboard';
@@ -229,10 +230,10 @@ const HifzControl = ({ embedded }: { embedded?: HifzEmbedded } = {}) => {
     const sameVerse = (a: typeof shown[number], b?: typeof shown[number]) => !!b && a.surah === b.surah && a.verse === b.verse;
     return shown.map((word, index) => ({
       ...word,
-      html: sanitizeTajweedHtml(applyAutoTajweed(word.text, {
+      html: colorAllahName(sanitizeTajweedHtml(applyAutoTajweed(word.text, {
         before: sameVerse(word, shown[index - 1]) ? shown[index - 1].text : undefined,
         after: sameVerse(word, shown[index + 1]) ? shown[index + 1].text : undefined,
-      })),
+      }))),
     }));
   }, [medinaPages, ranges, scope, entryId, pageStart, pageEnd, trackedEntry]);
 

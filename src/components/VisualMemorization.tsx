@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { visualVerseRegions } from '@/lib/visualMemorization';
 import { sanitizeTajweedHtml } from '@/lib/sanitize';
+import { colorAllahName } from '@/lib/allahNameColor';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { QuranTheme } from '@/data/quranThemes';
@@ -99,7 +100,7 @@ export function VisualMemorization({ enabled, riwaya = 'hafs', verses, currentSu
           <button type="button" className="visual-verse-text block w-full rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
             aria-label={`${t('translationTafsir')} ${item.surah}:${item.verse}`}
             onClick={() => onTafsir(item.surah, item.verse)}>
-          <span lang="ar" dangerouslySetInnerHTML={{ __html: sanitizeTajweedHtml(item.html) }} />
+          <span lang="ar" dangerouslySetInnerHTML={{ __html: sanitizeTajweedHtml(colorAllahName(item.html)) }} />
           </button>
         </div>;
       })}
