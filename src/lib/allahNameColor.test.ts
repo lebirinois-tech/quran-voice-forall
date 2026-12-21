@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { colorAllahName } from './allahNameColor';
 import { applyAutoTajweed } from './autoTajweed';
+import { sanitizeTajweedHtml } from './sanitize';
 
 describe('Allah name presentation in memorization', () => {
   it.each(['ٱللَّهِ', 'اللّٰهِ', 'اللَّهُ', 'الله', 'وَٱللَّهُ', 'بِاللَّهِ', 'لِلَّهِ', 'وَلِلَّهِ'])('shows %s in red without altering text', text => {
     const root = document.createElement('div');
-    root.innerHTML = colorAllahName(applyAutoTajweed(text));
+    root.innerHTML = sanitizeTajweedHtml(colorAllahName(applyAutoTajweed(text)));
     expect(root.textContent).toBe(text);
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let red = '';
@@ -20,7 +21,7 @@ describe('Allah name presentation in memorization', () => {
     const root = document.createElement('div');
     root.innerHTML = colorAllahName(html);
     expect(root.textContent).toBe('إِنَّ رَحْمَةَ ٱللَّهِ');
-    expect(root.querySelector('[style*="42, 173, 42"]')?.textContent).toBe('نَّ');
+    expect(Array.from(root.querySelectorAll('span')).find(span => span.style.color === 'rgb(42, 173, 42)')?.textContent).toBe('نَّ');
     expect(colorAllahName('اللهم إله')).toBe('اللهم إله');
   });
 });

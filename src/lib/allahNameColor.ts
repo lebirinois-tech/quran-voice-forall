@@ -32,7 +32,8 @@ export function colorAllahName(html: string): string {
       const to = Math.min(range.end, end) - start;
       fragment.append(node.data.slice(cursor, from));
       const span = document.createElement('span');
-      span.style.color = '#DD0000';
+      // Keep a hex declaration: the shared sanitizer deliberately rejects rgb() styles.
+      span.setAttribute('style', 'color: #DD0000;');
       span.textContent = node.data.slice(from, to);
       fragment.append(span);
       cursor = to;

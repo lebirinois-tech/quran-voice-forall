@@ -47,4 +47,4 @@
 - [x] Mémorisation visuelle sur téléphone : versets du haut et des côtés réduits, deux lignes de versets en bas (page 528 vérifiée à l'écran, 18 déc.).
 - [ ] Copies Word Hafs, Warsh et Qaloun (modèle confirmé : A4 paysage, page Tajweed centrale, cadres thématiques modifiables, chiffres 1, 2, 3) : outils refaits dans scripts/word-export et vérifiés identiques à l'extrait validé ; composition des 604 pages par riwaya lancée le 21 décembre, relevés gardés dans les fichiers permanents ; dépôt de `Mushaf_memorisation_visuelle_{Hafs,Warsh,Qaloun}_604p.docx` à confirmer.
 
-- [ ] Nom d’Allah en rouge net dans les versets autour et en mémorisation ; conserver texte, disposition et autres règles Tajweed, puis vérifier à l’écran.
+- [x] Nom d’Allah en rouge net en mode Versets (trois Mushafs), dans les versets autour et en mémorisation ; couleur vérifiée à l’écran dans les trois riwayat et à 360 px, texte et autres règles Tajweed conservés ; 33 tests réussis.

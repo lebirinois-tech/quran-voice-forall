@@ -878,7 +878,7 @@ const SurahReader = () => {
                           <div className="p-3 sm:p-4 space-y-4">
                             {firstVerseOfPage === 1 && <div className="text-center font-amiri text-3xl">
                               <span className="surah-title-frame surah-title-frame--verse">سورة {surah.nameArabic}</span>
-                              {num !== 1 && num !== 9 && <p className="mt-3 text-2xl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>}
+                              {num !== 1 && num !== 9 && <p className="mt-3 text-2xl">بِسْمِ <span style={{ color: '#DD0000' }}>اللَّهِ</span> الرَّحْمَٰنِ الرَّحِيمِ</p>}
                             </div>}
                             <VerseRecorder
                               surahNumber={num}

@@ -7,6 +7,7 @@ import { Verse, getVersePage, surahs } from '@/data/surahs';
 import { cn } from '@/lib/utils';
 import { sanitizeTajweedHtml } from '@/lib/sanitize';
 import { applyAutoTajweed } from '@/lib/autoTajweed';
+import { colorAllahName } from '@/lib/allahNameColor';
 import { Play, Pause, Loader2, FileText, Download, Bookmark, Share2, Volume2, Square } from 'lucide-react';
 import { Button } from './ui/button';
 import { RECITERS, ReciterId, getReciterAudioUrl } from '@/hooks/useQuranAudio';
@@ -277,17 +278,17 @@ export const VerseCard = ({
   // is intentionally ignored here.
   const effectiveTajweedHtml =
     textDisplayStyle === 'tajweed'
-      ? sanitizeTajweedHtml(applyAutoTajweed(hafsDisplayText(verse.text)))
+      ? colorAllahName(sanitizeTajweedHtml(applyAutoTajweed(hafsDisplayText(verse.text))))
       : undefined;
 
   // Auto-Tajweed coloring for Warsh / Qalun verse-by-verse modes
   const warshTajweedHtml =
     textDisplayStyle === 'warsh-tajweed' && warshText
-      ? sanitizeTajweedHtml(applyAutoTajweed(warshText))
+      ? colorAllahName(sanitizeTajweedHtml(applyAutoTajweed(warshText)))
       : undefined;
   const qalunTajweedHtml =
     textDisplayStyle === 'qalun-tajweed' && qalunText
-      ? sanitizeTajweedHtml(applyAutoTajweed(qalunText))
+      ? colorAllahName(sanitizeTajweedHtml(applyAutoTajweed(qalunText)))
       : undefined;
 
   const handleDownload = async () => {
@@ -534,7 +535,7 @@ export const VerseCard = ({
           className={cn(getTextClassName(), "mb-4 text-right")}
           dir="rtl"
         >
-          <span dangerouslySetInnerHTML={{ __html: sanitizeTajweedHtml(hafsDisplayText(verse.text)) }} />
+          <span dangerouslySetInnerHTML={{ __html: colorAllahName(sanitizeTajweedHtml(hafsDisplayText(verse.text))) }} />
           <VerseEndNumber n={verse.number} />
         </p>
       )}
