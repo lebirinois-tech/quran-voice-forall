@@ -22,6 +22,7 @@ python3 - "$out" <<'PY' || exit 1
 import zipfile,sys
 z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None
 d=z.read('word/document.xml').decode(); b=d.count('w:type="page"'); m=sum(1 for n in z.namelist() if n.endswith('.jpg'))
-print('sauts',b,'images',m); assert b==603 and m==604
+h=d.count('w:anchor="_page_'); k=d.count('w:bookmarkStart')
+print('sauts',b,'images',m,'liens',h,'signets',k); assert b>=603 and m==604 and h==604 and k==604
 PY
 cp $out /mnt/documents/ && ls -l /mnt/documents/$(basename $out) && echo "DEPOSE $name"

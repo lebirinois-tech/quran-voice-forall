@@ -49,5 +49,5 @@
 
 - [x] Nom d’Allah en rouge net en mode Versets (trois Mushafs), dans les versets autour et en mémorisation ; couleur vérifiée à l’écran dans les trois riwayat et à 360 px, texte et autres règles Tajweed conservés ; 33 tests réussis.
 - [x] Débuts de sourates Warsh et Qaloun comme Hafs (22 déc.) : même cartouche vert et or, Basmalah dessous, 15 lignes conservées ; vérifié en Pages et en Mémorisation visuelle (téléphone 360 et ordinateur) sur les pages 1, 2, 106, 187, 208 et 604 ; le mode Versets avait déjà ce cartouche pour les trois Mushafs.
-- [ ] Fichiers Word 604p : recomposition des trois Mushafs lancée le 22 déc. (nouveaux titres Warsh/Qaloun, « الله » en rouge dans les versets autour) ; les fichiers des Fichiers sont remplacés à la fin de chaque composition (`scripts/word-export/gen.sh`, reprise possible).
-- [ ] Fichiers Word : index cliquable par numéro de page (demandé le 21 déc.), et « الله » en rouge dans la page centrale — pas encore faits.
+- [x] Fichiers Word 604p recomposés le 22 déc. avec les nouveaux titres Warsh/Qaloun et « الله » en rouge : les trois fichiers sont déposés dans les Fichiers (Hafs 05h40, Qaloun 05h31, Warsh 05h34), 604 pages, 603 sauts et 604 images chacun ; rouge « الله » vérifié sur les images de page centrale des trois riwayat.
+- [ ] Fichiers Word : index cliquable par numéro de page (demandé le 21 déc.) — grille de 604 liens internes vers des signets construite et validée sur un document test de 10 pages ; assemblage complet des trois Mushafs en cours.

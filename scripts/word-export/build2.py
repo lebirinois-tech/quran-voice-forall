@@ -44,6 +44,46 @@ def card_text(c,sc):
     runs+=f'<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:b/><w:bCs/><w:color w:val="1D4ED8"/><w:sz w:val="{nh}"/><w:szCs w:val="{nh}"/></w:rPr><w:t xml:space="preserve"> ({num})</w:t></w:r>'
     return f'<w:p><w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:before="0" w:after="0" w:line="{line}" w:lineRule="exact"/></w:pPr>{runs}</w:p>'
 paras=[]; rels=[]; media=[]
+
+# ---------- Index cliquable des pages ----------
+def hlink(name, text, sz=18):
+    return ('<w:hyperlink w:anchor="%s" w:history="1"><w:r><w:rPr>'
+            '<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:color w:val="1D4ED8"/>'
+            '<w:u w:val="single"/><w:sz w:val="%d"/><w:szCs w:val="%d"/></w:rPr>'
+            '<w:t xml:space="preserve">%s</w:t></w:r></w:hyperlink>') % (name, sz, sz, escape(text))
+
+COLS = 10
+CTW = 16270 // COLS
+def idx_cell(n):
+    return ('<w:tc><w:tcPr><w:tcW w:w="%d" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>'
+            '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>'
+            '<w:jc w:val="center"/></w:pPr>%s</w:p></w:tc>') % (CTW, hlink('_page_%03d' % n, str(n)))
+def blank_cell():
+    return ('<w:tc><w:tcPr><w:tcW w:w="%d" w:type="dxa"/></w:tcPr>'
+            '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:p></w:tc>') % CTW
+rows_xml = ''
+for i in range(0, last - first + 1, COLS):
+    nums = list(range(first + i, min(first + i + COLS, last + 1)))
+    rows_xml += ('<w:tr><w:trPr><w:trHeight w:val="300"/></w:trPr>%s</w:tr>'
+                 % (''.join(idx_cell(n) for n in nums) + blank_cell() * (COLS - len(nums))))
+BORDERS = '<w:tblBorders>' + ''.join(
+    '<w:%s w:val="single" w:sz="4" w:space="0" w:color="D9D9D9"/>' % s
+    for s in ('top', 'left', 'bottom', 'right', 'insideH', 'insideV')) + '</w:tblBorders>'
+GRID = '<w:tblGrid>' + ('<w:gridCol w:w="%d"/>' % CTW) * COLS + '</w:tblGrid>'
+index_paras = [
+    '<w:p><w:pPr><w:spacing w:before="0" w:after="120"/><w:jc w:val="center"/></w:pPr>'
+    '<w:r><w:rPr><w:b/><w:sz w:val="28"/><w:szCs w:val="28"/><w:color w:val="1B5E20"/></w:rPr>'
+    '<w:t>Index des pages</w:t></w:r>'
+    '<w:r><w:rPr><w:b/><w:sz w:val="28"/><w:szCs w:val="28"/><w:color w:val="1B5E20"/><w:rtl/></w:rPr>'
+    '<w:t xml:space="preserve"> — فهرس الصفحات</w:t></w:r></w:p>',
+    '<w:tbl><w:tblPr><w:tblW w:w="16270" w:type="dxa"/>%s<w:tblLayout w:type="fixed"/>'
+    '<w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/>'
+    '<w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr>%s%s</w:tbl>'
+    % (BORDERS, GRID, rows_xml),
+    '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr>'
+    '<w:r><w:br w:type="page"/></w:r></w:p>',
+]
+
 for n in range(first,last+1):
     d=json.load(open(f'{SHOTS}/{n:03d}.json',encoding='utf8'))
     sc=emu(CW)/d['w']; X0=emu((PW-CW)/2); FH=round(d['h']*sc); Y0=round((emu(PH)-FH)/2)
@@ -58,8 +98,9 @@ for n in range(first,last+1):
         adj=min(50000,round(c.get('radius',10)/min(b[2],b[3])*100000))
         runs+=anchor(X0+px(b[0]),Y0+px(b[1]),w,h,shape(w,h,adj,c['bg'].upper(),c['border'].upper(),card_text(c,sc)),f'Verset {c["ref"]}')
     brk='<w:r><w:br w:type="page"/></w:r>' if n<last else ''
-    paras.append(f'<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr>{runs}{brk}</w:p>')
-doc=(f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document {NS}><w:body>'+''.join(paras)+
+    bm=f'<w:bookmarkStart w:id="{9000+n}" w:name="_page_{n:03d}"/><w:bookmarkEnd w:id="{9000+n}"/>'
+    paras.append(f'<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr>{bm}{runs}{brk}</w:p>')
+doc=(f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document {NS}><w:body>'+''.join(index_paras)+''.join(paras)+
      '<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="284" w:right="284" w:bottom="284" w:left="284" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>')
 DRELS=('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdS" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdT" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/><Relationship Id="rIdF" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/fontTable" Target="fontTable.xml"/>'+''.join(rels)+'</Relationships>')
 tmp=out+'.part'
