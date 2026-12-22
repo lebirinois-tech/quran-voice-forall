@@ -48,3 +48,6 @@
 - [x] Copies Word Hafs, Warsh et Qaloun déposées le 21 décembre : trois fichiers 604p dans les Fichiers, archives valides, 603 sauts et 604 images centrales par document, cadres de versets modifiables (6236 Hafs, 6214 Warsh/Qaloun). Mise en page reproduite depuis l’extrait validé ; contrôle visuel intégral dans Microsoft Word non effectué. Ces fichiers précèdent la dernière mise en rouge du Nom d’Allah.
 
 - [x] Nom d’Allah en rouge net en mode Versets (trois Mushafs), dans les versets autour et en mémorisation ; couleur vérifiée à l’écran dans les trois riwayat et à 360 px, texte et autres règles Tajweed conservés ; 33 tests réussis.
+- [x] Débuts de sourates Warsh et Qaloun comme Hafs (22 déc.) : même cartouche vert et or, Basmalah dessous, 15 lignes conservées ; vérifié en Pages et en Mémorisation visuelle (téléphone 360 et ordinateur) sur les pages 1, 2, 106, 187, 208 et 604 ; le mode Versets avait déjà ce cartouche pour les trois Mushafs.
+- [ ] Fichiers Word 604p : recomposition des trois Mushafs lancée le 22 déc. (nouveaux titres Warsh/Qaloun, « الله » en rouge dans les versets autour) ; les fichiers des Fichiers sont remplacés à la fin de chaque composition (`scripts/word-export/gen.sh`, reprise possible).
+- [ ] Fichiers Word : index cliquable par numéro de page (demandé le 21 déc.), et « الله » en rouge dans la page centrale — pas encore faits.

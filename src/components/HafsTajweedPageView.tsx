@@ -1264,9 +1264,13 @@ export const HafsTajweedPageView = ({
             return (
             <span key={`sec-${section.surahNumber}`} style={{ display: 'inline' }}>
             {section.startsHere && (
+              // Même cartouche que Hafs ; la rangée occupe exactement une ligne de la page.
               <span data-surah-opening-row="title" data-opening-surah={section.surahNumber}
-                className="block w-full text-center font-amiri font-bold text-foreground">
-                سورة {sectionSurah?.nameArabic ?? ''}
+                className="flex w-full items-center justify-center whitespace-nowrap text-center font-amiri font-bold text-foreground"
+                style={{ minHeight: `${lineHeight}em` }}>
+                <span className="surah-title-frame" style={{ fontSize: '0.9em', lineHeight: 1.25 }}>
+                  سورة {sectionSurah?.nameArabic ?? ''}
+                </span>
               </span>
             )}
             {section.startsHere && (surahHasHeaderBasmala(section.surahNumber) || (riwaya !== 'hafs' && section.surahNumber === 1)) && (
@@ -1278,8 +1282,8 @@ export const HafsTajweedPageView = ({
                   data-surah-opening-row="basmala"
                   data-opening-surah={section.surahNumber}
                   data-audio-surah={section.surahNumber}
-                  className="block font-amiri font-extrabold text-foreground"
-                  style={{ fontSize: '1.0em', margin: '0.1em 0 0.15em' }}
+                  className="flex w-full items-center justify-center whitespace-nowrap font-amiri font-bold text-foreground"
+                  style={{ minHeight: `${lineHeight}em` }}
                 >
                   <span data-audio-verse={section.surahNumber === 1 ? 1 : undefined}>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span>
                 </span>
