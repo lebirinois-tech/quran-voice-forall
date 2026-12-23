@@ -23,6 +23,8 @@ interface Props {
 export function VisualMemorization({ enabled, riwaya = 'hafs', verses, currentSurah, currentVerse, playing, onPlay, onTafsir, children }: Props) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
+  const [fontStep, setFontStep] = useState(0);
+  const fontScale = 1 + fontStep * 0.15;
   useEffect(() => {
     if (enabled && playing) ref.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [enabled, playing, currentSurah, currentVerse]);
@@ -40,6 +42,8 @@ export function VisualMemorization({ enabled, riwaya = 'hafs', verses, currentSu
     const fit = () => {
       const width = root.clientWidth;
       if (!width || !root.clientHeight || !pageCell) return;
+      // Fit the original layout first; never cancel the learner's enlargement by shrinking it again.
+      root.style.setProperty('--visual-text-scale', '1');
       const phone = width <= 600;
       const largest = phone ? 13 : Math.round(Math.min(23, Math.max(13, Math.min(width * 0.017, root.clientHeight * 0.03))));
       // Phones shrink the text of crowded pages so that every verse stays in view.
@@ -63,6 +67,7 @@ export function VisualMemorization({ enabled, riwaya = 'hafs', verses, currentSu
           break;
         }
       }
+      root.style.setProperty('--visual-text-scale', String(fontScale));
     };
     const observer = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); });
     observer.observe(root);
@@ -72,10 +77,21 @@ export function VisualMemorization({ enabled, riwaya = 'hafs', verses, currentSu
     fonts?.ready?.then(fit);
     fonts?.addEventListener?.('loadingdone', fit);
     return () => { cancelAnimationFrame(frame); observer.disconnect(); fonts?.removeEventListener?.('loadingdone', fit); };
-  }, [enabled, layoutKey, riwaya, sideShare]);
+  }, [enabled, layoutKey, riwaya, sideShare, fontScale]);
   if (!enabled) return <>{children}</>;
   const regions = visualVerseRegions(verses, item => `${item.surah}:${item.theme?.id ?? ''}`, sideShare);
-  return <div ref={ref} className="visual-memorization" data-riwaya={riwaya} data-crowded={sideShare < 0.25 ? '' : undefined} role="region" aria-label={t('visualMemorization')}>
+  return <div className="flex h-full min-h-0 w-full flex-col">
+    <div className="flex shrink-0 items-center justify-center gap-2 py-1" role="group" aria-label={t('fontSize')}
+      onTouchStart={event => event.stopPropagation()} onTouchEnd={event => event.stopPropagation()}>
+      <button type="button" aria-label="A-" title={t('fontSize')} disabled={fontStep <= -2}
+        onClick={() => setFontStep(step => Math.max(-2, step - 1))}
+        className="min-h-9 min-w-10 rounded-md border border-primary/30 bg-background px-2 font-semibold text-primary disabled:opacity-40">A-</button>
+      <output className="min-w-12 text-center text-xs tabular-nums" aria-live="polite">{Math.round(fontScale * 100)} %</output>
+      <button type="button" aria-label="A+" title={t('fontSize')} disabled={fontStep >= 6}
+        onClick={() => setFontStep(step => Math.min(6, step + 1))}
+        className="min-h-9 min-w-10 rounded-md border border-primary/30 bg-background px-2 font-semibold text-primary disabled:opacity-40">A+</button>
+    </div>
+    <div ref={ref} className="visual-memorization" style={{ flex: '1 1 0', minHeight: 0, ['--visual-text-scale' as string]: fontScale }} data-riwaya={riwaya} data-crowded={sideShare < 0.25 ? '' : undefined} role="region" aria-label={t('visualMemorization')}>
     {(['top', 'right', 'left', 'bottom'] as const).map(region => <div key={region} className={`visual-verses visual-verses--${region}`} dir="rtl"
       onTouchStart={event => event.stopPropagation()} onTouchEnd={event => event.stopPropagation()}>
       {regions[region].map(item => {
@@ -106,5 +122,5 @@ export function VisualMemorization({ enabled, riwaya = 'hafs', verses, currentSu
       })}
     </div>)}
     <div className="visual-memorization-page">{children}</div>
-  </div>;
+  </div></div>;
 }
