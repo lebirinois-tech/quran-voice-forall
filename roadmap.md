@@ -1,5 +1,6 @@
 # Finalisation demandée
 - [ ] Vidéos Hafs complètes (604 pages) validées : Al-Husary, 1,5×, versets autour à 115 %, double surbrillance ; génération par lots, contrôle et livraison des MP4.
+  - Juz 1 et 2 assemblés (pages 1–41) ; relecture complète Juz 1 réussie, vérification détaillée des surbrillances et contrôle Juz 2 à compléter. Captures Juz 3–5 conservées ; reprise Juz 3–30 engagée, résultats persistants dans les Fichiers.
 - [x] Essai MP4 Hafs pages 1 et 2 livré : Al-Husary à 1,75×, versets autour à 115 %, double surbrillance capturée dans l’application ; douze captures sans débordement, douze images du MP4 contrôlées, vidéo/audio décodés sans erreur (1080p, 1 min 14 s).
 - [x] Trois PDF et Word v2 déposés : titres bilingues Hafs/Warsh/Qaloun, 604 pages coraniques + 2 feuilles d’index, 604 destinations vérifiées chacun ; toutes les pages rendues, planches d’ensemble contrôlées. Vérification détaillée de chaque verset non effectuée.
 - [x] Menu lecture du premier verset : verset ou plage avec début/fin, répétitions finies ou infinies et vitesse ; menu vérifié à 360×539 et 1280×1800, plages entre sourates et limites testées ; 209 tests réussis.
