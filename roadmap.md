@@ -1,4 +1,5 @@
 # Finalisation demandée
+- [x] Essai MP4 Hafs pages 1 et 2 livré : Al-Husary à 1,75×, versets autour à 115 %, double surbrillance capturée dans l’application ; douze captures sans débordement, douze images du MP4 contrôlées, vidéo/audio décodés sans erreur (1080p, 1 min 14 s).
 - [x] Trois PDF et Word v2 déposés : titres bilingues Hafs/Warsh/Qaloun, 604 pages coraniques + 2 feuilles d’index, 604 destinations vérifiées chacun ; toutes les pages rendues, planches d’ensemble contrôlées. Vérification détaillée de chaque verset non effectuée.
 - [x] Menu lecture du premier verset : verset ou plage avec début/fin, répétitions finies ou infinies et vitesse ; menu vérifié à 360×539 et 1280×1800, plages entre sourates et limites testées ; 209 tests réussis.
 - [x] Copies Word A4 refaites comme l’application (Hafs, Warsh, Qaloun) : ordre haut, droite, gauche, bas avec regroupement par couleur, chiffres 1, 2, 3 ; texte du Coran inchangé et 604 feuilles vérifiés ; centrage vertical à confirmer dans Microsoft Word.
