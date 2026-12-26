@@ -1,5 +1,5 @@
 # Finalisation demandée
-- [ ] Recréer les téléchargements Hafs en 30 ZIP par Juz, pages 001–604, depuis les vidéos existantes ; contrôler les archives et leur disponibilité. Le ZIP unique annoncé précédemment n’est plus présent dans les Fichiers.
+- [x] Livrer Hafs en 30 ZIP par Juz : 604 vidéos nommées Page_001.mp4 à Page_604.mp4, archives contrôlées (CRC PASS), lecteurs vérifiés, 30 membres ready dans la collection Hafs — ZIP par Juz — pages 001 à 604.
 - [ ] Fournir un ZIP complet par Mushaf (Hafs, Warsh, Qaloun), contenant les 604 vidéos individuelles et le lecteur en boucle. ZIP Hafs unique précédemment vérifié mais désormais absent des Fichiers ; remplacement par 30 ZIP par Juz en cours. Warsh et Qaloun attendent leurs vidéos.
 - [x] Terminer Hafs : le lot final 582–604 a terminé avec contrôles PASS et dépôt individuel selon son rapport ; la production atteint 604 pages. Ne pas refaire les pages livrées.
 - [ ] Terminer Warsh et Qaloun : accord utilisateur reçu pour la surbrillance commune. Recherche terminée : téléchargement ZIP direct des hôtes Archive.org confirmé ; Warsh ZIP par Juz, Qaloun par sourate. Adapter la capture aux références audio mappées et contrôler un essai Fatiha avant production ; ne pas modifier l’application pour les exports. Aucune substitution par Hafs.
