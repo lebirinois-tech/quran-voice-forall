@@ -34,9 +34,9 @@ const Index = () => {
   const appSettings = useAppSettings();
   const visualMode = useVisualReadingMode();
   const t = useT();
-  const { isIOS, install } = usePwaInstall();
+  const { isIOS, deferredPrompt, platform, install } = usePwaInstall();
   const handleInstallLink = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (!isIOS) return;
+    if (!isIOS && !deferredPrompt && platform !== 'macos' && platform !== 'chromeos') return;
     event.preventDefault();
     void install();
   };

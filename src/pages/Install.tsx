@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { usePwaInstall } from '@/contexts/PwaInstallContext';
 import { Header } from '@/components/Header';
 import { Button } from '@/components/ui/button';
@@ -7,23 +7,12 @@ import { apkDownloadUrl } from '@/lib/apkDownload';
 import { useT } from '@/lib/i18n';
 
 const Install = () => {
-  const { deferredPrompt, isInstalled, isIOS, isAndroid, isPreviewHost, install } = usePwaInstall();
+  const { deferredPrompt, isInstalled, isIOS, isAndroid, isPreviewHost, platform, install } = usePwaInstall();
   const t = useT();
   const publishedUrl = 'https://quran-voice-forall.lovable.app';
   const [status, setStatus] = useState<string | null>(null);
 
-  const platform: 'ios' | 'android' | 'desktop' = useMemo(() => {
-    if (isIOS) return 'ios';
-    if (isAndroid) return 'android';
-    return 'desktop';
-  }, [isIOS, isAndroid]);
-
-  const platformLabel =
-    platform === 'ios'
-      ? 'iPhone / iPad'
-      : platform === 'android'
-        ? 'Android'
-        : 'Windows / Ordinateur';
+  const platformLabel = { ios: 'iPhone / iPad', android: 'Android', chromeos: 'ChromeOS', macos: 'macOS', desktop: 'Windows / Ordinateur' }[platform];
   const PlatformIcon = platform === 'ios' ? Apple : platform === 'android' ? Smartphone : Monitor;
 
   const openApp = () => {
@@ -35,17 +24,6 @@ const Install = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isInstalled]);
 
-  // Auto-trigger native install prompt as soon as it becomes available
-  useEffect(() => {
-    if (deferredPrompt && !isInstalled) {
-      install().then((outcome) => {
-        if (outcome === 'accepted') setStatus('installed');
-        else if (outcome === 'dismissed') setStatus('dismissed');
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deferredPrompt]);
-
   const handleInstall = async () => {
     if (deferredPrompt) {
       const outcome = await install();
@@ -53,7 +31,7 @@ const Install = () => {
       else if (outcome === 'dismissed') setStatus('dismissed');
       return;
     }
-    if (platform === 'ios') {
+    if (platform !== 'android') {
       await install();
       return;
     }
@@ -93,7 +71,7 @@ const Install = () => {
           </div>
         ) : (
           <div className="space-y-6">
-            {!isIOS && <div className="bg-card border-2 border-secondary/40 rounded-xl p-6 text-center shadow-lg">
+            {isAndroid && <div className="bg-card border-2 border-secondary/40 rounded-xl p-6 text-center shadow-lg">
               <div className="flex items-center justify-center gap-3 mb-4">
                 <div className="w-12 h-12 bg-secondary/10 rounded-full flex items-center justify-center">
                   <Smartphone className="h-6 w-6 text-secondary" />
@@ -151,8 +129,8 @@ const Install = () => {
                   </Button>
                   <p className="text-sm text-muted-foreground mt-3">
                     {deferredPrompt
-                      ? "L'invite d'installation va s'ouvrir automatiquement."
-                      : "Ouvrez ce site dans Chrome ou Edge pour l'installer."}
+                      ? "Cliquez sur Installer maintenant, puis confirmez dans le navigateur."
+                      : platform === "macos" ? "Chrome / Edge : installation directe si disponible. Safari : guide Ajouter au Dock." : "Cliquez sur Installer maintenant pour installer ou afficher les étapes."}
                   </p>
                 </>
               )}
@@ -210,7 +188,7 @@ const Install = () => {
               </div>
             </div>}
 
-            {!isIOS && <div className="bg-card border border-secondary/30 rounded-xl p-6 text-center shadow-lg">
+            {isAndroid && <div className="bg-card border border-secondary/30 rounded-xl p-6 text-center shadow-lg">
               <div className="flex items-center justify-center gap-3 mb-4">
                 <div className="w-12 h-12 bg-secondary/10 rounded-full flex items-center justify-center">
                   <Smartphone className="h-6 w-6 text-secondary" />
@@ -238,7 +216,7 @@ const Install = () => {
               </p>
             </div>}
 
-            {!isIOS && <div className="bg-card border border-secondary/30 rounded-xl p-6 text-center shadow-lg">
+            {isAndroid && <div className="bg-card border border-secondary/30 rounded-xl p-6 text-center shadow-lg">
               <div className="flex items-center justify-center gap-3 mb-4">
                 <div className="w-12 h-12 bg-secondary/10 rounded-full flex items-center justify-center">
                   <Apple className="h-6 w-6 text-secondary" />

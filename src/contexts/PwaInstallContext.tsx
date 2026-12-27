@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { IPhoneInstallDialog } from '@/components/IPhoneInstallDialog';
+import { DesktopInstallDialog } from '@/components/DesktopInstallDialog';
+import { detectInstallPlatform, isMacSafari, InstallPlatform } from '@/lib/installPlatform';
 
 type InstallOutcome = "accepted" | "dismissed" | "unavailable";
 
@@ -14,6 +16,7 @@ type PwaInstallContextValue = {
   isIOS: boolean;
   isAndroid: boolean;
   isPreviewHost: boolean;
+  platform: InstallPlatform;
   install: () => Promise<InstallOutcome>;
 };
 
@@ -34,6 +37,9 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
   const [isIOS, setIsIOS] = useState(false);
   const [isAndroid, setIsAndroid] = useState(false);
   const [isPreviewHost, setIsPreviewHost] = useState(false);
+  const [platform, setPlatform] = useState<InstallPlatform>('desktop');
+  const [desktopHelpOpen, setDesktopHelpOpen] = useState(false);
+  const [safari, setSafari] = useState(false);
   const [iPhoneHelpOpen, setIPhoneHelpOpen] = useState(false);
 
   useEffect(() => {
@@ -46,9 +52,11 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
     setIsPreviewHost(computeIsPreviewHost(hostname));
 
     const ua = navigator.userAgent.toLowerCase();
-    const isAppleTouchDevice = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
-    setIsIOS(/iphone|ipad|ipod/.test(ua) || isAppleTouchDevice);
-    setIsAndroid(/android/.test(ua));
+    const detected = detectInstallPlatform(ua, navigator.platform, navigator.maxTouchPoints);
+    setPlatform(detected);
+    setSafari(isMacSafari(ua, detected));
+    setIsIOS(detected === "ios");
+    setIsAndroid(detected === "android");
   }, []);
 
   useEffect(() => {
@@ -76,7 +84,10 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
       setIPhoneHelpOpen(true);
       return "unavailable";
     }
-    if (!deferredPrompt) return "unavailable";
+    if (!deferredPrompt) {
+      if (platform !== "android") setDesktopHelpOpen(true);
+      return "unavailable";
+    }
 
     try {
       await deferredPrompt.prompt();
@@ -96,13 +107,15 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
       isIOS,
       isAndroid,
       isPreviewHost,
+      platform,
       install,
     }),
-    [deferredPrompt, isAndroid, isIOS, isInstalled, isPreviewHost]
+    [deferredPrompt, isAndroid, isIOS, isInstalled, isPreviewHost, platform]
   );
 
   return <PwaInstallContext.Provider value={value}>
     {children}
+    <DesktopInstallDialog open={desktopHelpOpen} onOpenChange={setDesktopHelpOpen} platform={platform} safari={safari} />
     <IPhoneInstallDialog open={iPhoneHelpOpen} onOpenChange={setIPhoneHelpOpen} />
   </PwaInstallContext.Provider>;
 }

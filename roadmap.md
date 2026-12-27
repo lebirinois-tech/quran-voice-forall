@@ -1,4 +1,5 @@
 # Finalisation demandée
+- [x] Installation ChromeOS et macOS : bouton commun, guide Safari FR/AR/EN ; parcours au clic vérifiés dans Chromium avec appareils simulés, Windows et iPhone inclus. Installation système réelle sur Mac et Chromebook à confirmer.
 - [x] Livrer Hafs en 30 ZIP par Juz : 604 vidéos nommées Page_001.mp4 à Page_604.mp4, archives contrôlées (CRC PASS), lecteurs vérifiés, 30 membres ready dans la collection Hafs — ZIP par Juz — pages 001 à 604.
 - [ ] Fournir un ZIP complet par Mushaf (Hafs, Warsh, Qaloun), contenant les 604 vidéos individuelles et le lecteur en boucle. ZIP Hafs unique précédemment vérifié mais désormais absent des Fichiers ; remplacement par 30 ZIP par Juz en cours. Warsh et Qaloun attendent leurs vidéos.
 - [x] Terminer Hafs : le lot final 582–604 a terminé avec contrôles PASS et dépôt individuel selon son rapport ; la production atteint 604 pages. Ne pas refaire les pages livrées.
