@@ -1,4 +1,5 @@
 # Finalisation demandée
+- [ ] Mettre à jour les 30 ZIP Hafs : lecteur plein écran/zoom, répétition verset ou plage dans la page, repères intégrés, nouvelles archives v4 vérifiées avant partage (30 décembre).
 - [x] Installation ChromeOS et macOS : bouton commun, guide Safari FR/AR/EN ; parcours au clic vérifiés dans Chromium avec appareils simulés, Windows et iPhone inclus. Installation système réelle sur Mac et Chromebook à confirmer.
 - [x] Livrer Hafs en 30 ZIP par Juz : 604 vidéos nommées Page_001.mp4 à Page_604.mp4, archives contrôlées (CRC PASS), lecteurs vérifiés, 30 membres ready dans la collection Hafs — ZIP par Juz — pages 001 à 604.
 - [ ] Livrer Warsh et Qaloun en 30 ZIP par Juz chacun, avec Page_001.mp4 à Page_604.mp4 et lecteur en boucle ; ne pas livrer d’archive unique volumineuse. Reprise demandée le 27 décembre, tâche sub_ar2d1zbb ; état de production à confirmer à son retour.
