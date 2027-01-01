@@ -19,6 +19,7 @@ export type Database = {
           granted_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           granted_at?: string
           user_id: string
@@ -43,6 +44,7 @@ export type Database = {
           updated_at: string
           uploaded_by: string | null
         }
+        ComputedFields: never
         Insert: {
           category?: string
           collection?: string | null
@@ -74,19 +76,20 @@ export type Database = {
       hifz_plan_entries: {
         Row: {
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id: string
-          payload?: Json
+          payload?: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
         Update: {
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -101,6 +104,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -127,6 +131,7 @@ export type Database = {
           user_id: string
           verse_number: number
         }
+        ComputedFields: never
         Insert: {
           id?: string
           last_read_at?: string
@@ -148,7 +153,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      is_app_owner: { Args: never; Returns: boolean }
+      is_app_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
